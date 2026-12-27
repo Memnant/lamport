@@ -44,7 +44,7 @@ All three are machine parameters that published results pin down.
 | `inferencemax.yaml` (downloaded) | SemiAnalysis InferenceMAX (InferenceX) public API, 49 benchmark runs (2026-12-17) | **fit** | 1,273 TPOT (vLLM, SGLang, TensorRT-LLM) |
 | `sglang.yaml` | SGLang Cookbook (`sgl-project/sglang`, Apache-2.0) & LMSYS blog, 9 pages | **fit** (SGLang) | 163 (B200, H200, MI300X, A100, H100; 10 models) |
 | `serveroofline-test.yaml` | [ServeRoofline-Bench](https://huggingface.co/datasets/ymoslem/ServeRoofline-Bench/tree/871a1817bfd58ad8d9c1c14522ca8163c10472af), batch 5 | validation only | 12 (SGLang, one H100 SXM, 3 models) |
-| `serveroofline-vllm.yaml` | [ServeRoofline-Bench, training split](../../experiments/public_calibration/single_gpu_transfer.md) | separate single-GPU experiment | 408 (136 runs, L40S, H100 SXM and A100 SXM4) |
+| `serveroofline-vllm.yaml` | [ServeRoofline-Bench, training split](../../experiments/public_calibration/single_gpu_transfer.md) | separate single-GPU experiment | 339 (113 runs, L40S and H100 SXM) |
 | `nim.yaml` | NVIDIA NIM benchmarking page | validation only | 438 |
 | `amd.yaml` | AMD ROCm blog, *LLM Inference* (static-batch latency) | validation only | 32 |
 

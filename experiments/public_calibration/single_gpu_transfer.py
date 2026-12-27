@@ -14,7 +14,7 @@ import numpy as np
 from evaluate import CORPUS, PARAMS, ROOT, evaluate
 from lamport import machine, public
 
-DEVICES = ("l40sx8-pcie", "h100x8-nvlink", "a100x8-nvlink")
+DEVICES = ("l40sx8-pcie", "h100x8-nvlink")
 Group = Callable[[public.Point], str]
 
 

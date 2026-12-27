@@ -14,7 +14,7 @@ from lamport import public
 ROOT = Path(__file__).resolve().parents[2]
 EXP = ROOT / "experiments/public_calibration"
 CORPUS = ROOT / "calibrations/public/corpus"
-SIZES = {"l40sx8-pcie": 54, "h100x8-nvlink": 59, "a100x8-nvlink": 23}
+SIZES = {"l40sx8-pcie": 54, "h100x8-nvlink": 59}
 
 
 @pytest.fixture(scope="module")
@@ -73,7 +73,7 @@ def test_steady_ttft_and_whole_run_checks(audit: dict[str, Any]) -> None:
 
 
 def test_deduplicated_runs_and_sources(points: list[public.Point], audit: dict[str, Any]) -> None:
-    assert len(points) == len({p.id for p in points}) == 408
+    assert len(points) == len({p.id for p in points}) == 339
     expected = {
         "tpot": ("median", audit["RUNS"]),
         "ttft": ("median", audit["RUNS"]),
@@ -96,8 +96,8 @@ def test_deduplicated_runs_and_sources(points: list[public.Point], audit: dict[s
         seen[p.id.rsplit("-", 1)[0]].add(p.metric)
     assert len({p.source.url for p in points}) == 1
     assert all("requests/train.parquet" in p.notes for p in points if p.metric == "ttft")
-    assert len(seen) == 136 and all(m == set(expected) for m in seen.values())
-    assert "srb-vllm-42-1k1k_conc64" not in seen
+    assert len(seen) == 113 and all(m == set(expected) for m in seen.values())
+    assert {int(p.id.split("-")[2]) for p in points} == {56, 57, 61, 62, 65, 66, 67, 68}
     assert Counter(p.machine for p in points if p.metric == "tpot") == SIZES
     other = public.load_corpus(CORPUS / "serveroofline-test.yaml")
     assert {p.id for p in points}.isdisjoint(p.id for p in other)

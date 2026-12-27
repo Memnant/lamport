@@ -22,8 +22,8 @@ uv run --no-sync python experiments/public_calibration/single_gpu_transfer.py
 uv run --no-sync pytest -q tests/python/test_serveroofline_vllm.py
 ```
 
-[The replay](single_gpu_transfer.py) reads [408 points](../../calibrations/public/corpus/serveroofline-vllm.yaml)
-from 136 workloads. Each workload has a median TPOT, a steady-state median
+[The replay](single_gpu_transfer.py) reads [339 points](../../calibrations/public/corpus/serveroofline-vllm.yaml)
+from 113 workloads. Each workload has a median TPOT, a steady-state median
 TTFT and an aggregate output rate. Only TPOT enters the fit. Each device is
 fitted separately with [evaluate.py](evaluate.py), `ship=False`, the usual
 `bw, hop, c0` parameters and no exclusions. All retained decode points fit
@@ -41,7 +41,6 @@ scratch. All metrics for a held-out group stay outside that fit.
 |---|---:|---:|---:|---:|---:|---:|---:|
 | L40S | 54 | 20.23% | 3.81% | 3.70% | 4.38% | 4.13% | 9.81% |
 | H100 SXM | 59 | 24.47% | 7.52% | 5.85% | 5.93% | 5.80% | 12.41% |
-| A100 SXM4 | 23 | 30.36% | 12.72% | 9.77% | 12.96% | 14.17% | 17.45% |
 
 - **Source.** Keeping the published run table as the common source URL
   leaves zero training rows in a leave-one-source-out fold. The standard
@@ -57,7 +56,7 @@ scratch. All metrics for a held-out group stay outside that fit.
 - **Workload.** Hold out a whole nominal length pair (1k/1k, 8k/1k or
   1k/8k), or a length pair and client concurrency, across all checkpoints
   at once. Device-specific capacity and the original sweep determine which
-  runs remain. Use the other GPUs as checks of the method. Comparing these
+  runs remain. Use the H100 as a check of the method. Comparing these
   aggregates does not rank GPU speed.
 - **One stream.** Training on concurrent runs only and predicting all 12
   L40S single-stream runs gave 9.40% versus 15.38% by default. The 7.17%
@@ -73,13 +72,12 @@ diagnostics on the same runs. The fit never sees TTFT or throughput.
 |---|---:|---:|
 | L40S | 27.71% → 2.95% | 58.66% → 58.84% |
 | H100 SXM | 30.03% → 4.56% | 56.31% → 56.25% |
-| A100 SXM4 | 43.75% → 7.78% | 40.03% → 40.10% |
 
 The client throughput includes first-token waits. With one stream, the
 planner estimates the reciprocal decode step. That difference matters most
 for long prompts. The table includes every retained concurrency. The stock
-prefill eligibility filter (at most 16) sees just 48, 48 and 20 TTFT points
-respectively, all from one source.
+prefill eligibility filter (at most 16) sees 48 TTFT points
+on each device, all from one source.
 
 As a separate check, the project's existing H100 vLLM calibration, fitted to
 other data, scores **4.8% vs 24.5%** on these 59 H100 decode runs. Use the
@@ -101,15 +99,14 @@ selected, aggregated, rounded and reformatted. The date in the corpus is the
 dataset revision date. The authors' test split stays untouched.
 
 Use measured, dense BF16, single-GPU runs of the same four checkpoint
-revisions on all three devices. This leaves 72 of the 139 L40S runs before
+revisions on both devices. This leaves 72 of the 139 L40S runs before
 timing checks. The other 67 used two GPUs or a hybrid architecture. The H100
-shares batch 2 with the L40S. The A100 uses the reference sweep.
+shares batch 2 with the L40S. Only this batch enters the corpus.
 
 | Device | Driver | Power limit | Llama 3.1 8B | Qwen3 4B | Qwen3 8B | Qwen3 14B |
 |---|---|---:|---:|---:|---:|---:|
 | L40S | 595.91.07 | 350 W | 057 | 066 | 068 | 062 |
 | H100 SXM | 595.91.07 | 700 W | 056 | 065 | 067 | 061 |
-| A100 SXM4 | 555.42.06 | 400 W | 042 | 049 | 051 | 045 |
 
 Numbers are server IDs in the pinned [metadata](https://huggingface.co/datasets/ymoslem/ServeRoofline-Bench/tree/871a1817bfd58ad8d9c1c14522ca8163c10472af/metadata).
 vLLM 0.32.0, torch 2.13.0+cu129, async scheduling, no prefix caching or
@@ -121,21 +118,19 @@ where vLLM logs `revision=None`. The [Qwen3 configs](../../models/README.md)
 are pinned to those revisions. The Llama runs use the existing 8B Instruct
 architecture. We do not load any weights.
 
-1. Reconcile 27,920 requests from 168 runs. Require consecutive request
+1. Reconcile 22,480 requests from 140 runs. Require consecutive request
    indices, no failed requests, consistent counts and raw medians. Check
-   each streaming interval sum against elapsed time minus TTFT. On A100
-   server 042, 1k/1k at 64 streams, requests 128 and 129 have no positive
-   decode interval despite producing 856 and 963 tokens. Reject that run
-   in full.
+   each streaming interval sum against elapsed time minus TTFT. Require a
+   positive decode interval for every request in a retained run.
 2. Multiply the longest input plus output in each run, rounded up to
    16 tokens, by client concurrency. This conservative bound exceeds the
-   reported KV pool in 18 L40S, 9 H100 and 4 A100 runs. Exclude them.
+   reported KV pool in 18 L40S and 9 H100 runs. Exclude them.
 3. Following the [existing overlap check](verify_serveroofline.py), require
    all client streams to be decoding for more than half of active decode
    time. No additional run fails this check. Client intervals cannot reveal
    the scheduler's actual iteration batches.
-4. Retain 14,352 requests. For TPOT take the median of
-   `(elapsed − TTFT) / (output tokens − 1)`. For steady TTFT use 12,663
+4. Retain 11,512 requests. For TPOT take the median of
+   `(elapsed − TTFT) / (output tokens − 1)`. For steady TTFT use 10,186
    requests after dropping the authors' first-wave and stall flags. Record
    rounded mean input and output lengths for each metric's own population.
    Keep the published output throughput and check it against tokens divided
@@ -154,7 +149,7 @@ DATA=./serve-roofline
 hf download --repo-type dataset \
   --revision 871a1817bfd58ad8d9c1c14522ca8163c10472af --local-dir "$DATA" \
   ymoslem/ServeRoofline-Bench runs/train.parquet requests/train.parquet \
-  metadata/server_{042,045,049,051,056,057,061,062,065,066,067,068}/{settings,resolved_settings,gpu}.txt
+  metadata/server_{056,057,061,062,065,066,067,068}/{settings,resolved_settings,gpu}.txt
 uv run --no-project --with duckdb==2.0.1 python \
   experiments/public_calibration/extract_single_gpu.py "$DATA"
 ```

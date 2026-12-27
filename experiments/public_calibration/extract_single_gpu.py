@@ -28,7 +28,7 @@ REQUESTS = f"{REPO}/blob/{REV}/requests/train.parquet"
 HEADER = f"""# ServeRoofline-Bench, Yasmin Moslem and John D. Kelleher, CC BY 4.0.
 # {REPO}/tree/{REV}
 # https://creativecommons.org/licenses/by/4.0/
-# Selected from {RUNS}
+# Batch 2 only, selected from {RUNS}
 # Steady-state TTFT is derived from {REQUESTS}
 # Keep one common source URL so both tables leave the fit together.
 # See extract_single_gpu.py for selection, aggregation and the request audit.
@@ -51,7 +51,6 @@ MODELS = (
 MACHINES = {
     "L40S": ("l40sx8-pcie", "NVIDIA L40S", 350, (57, 66, 68, 62)),
     "H100 SXM": ("h100x8-nvlink", "NVIDIA H100 80GB HBM3", 700, (56, 65, 67, 61)),
-    "A100 80GB": ("a100x8-nvlink", "NVIDIA A100-SXM4-80GB", 400, (42, 49, 51, 45)),
 }
 
 
@@ -159,21 +158,21 @@ def extract(root: Path) -> list[dict[str, Any]]:
     wanted = {n for _, _, _, ids in MACHINES.values() for n in ids}
     chosen = {(repo, rev) for _, repo, rev in MODELS}
     eligible = db.sql("""
-        SELECT * FROM runs WHERE split='train' AND run_type='measured'
+        SELECT * FROM runs WHERE split='train' AND batch='2' AND run_type='measured'
           AND engine='vllm' AND gpus=1 ORDER BY server_id,run_order
     """)
     runs = [dict(zip(eligible.columns, row, strict=True)) for row in eligible.fetchall()]
     runs = [
         r for r in runs if r["gpu"] in MACHINES and (r["model_repo"], r["model_revision"]) in chosen
     ]
-    assert {r["server_id"] for r in runs} == wanted and len(runs) == 168
+    assert {r["server_id"] for r in runs} == wanted and len(runs) == 140
     assert len({(r["server_id"], r["run"]) for r in runs}) == len(runs)
     by_run = defaultdict(list)
     q = db.execute(
         """
         SELECT server_id,run,request,start_time_s,ttft_s,e2el_s,input_tokens,output_tokens,
                tpot_ms,first_wave,stall,list_sum(itl_s)
-        FROM requests WHERE split='train' AND run_type='measured'
+        FROM requests WHERE split='train' AND batch='2' AND run_type='measured'
           AND server_id IN (SELECT unnest(?))
         ORDER BY server_id,run,request
     """,
