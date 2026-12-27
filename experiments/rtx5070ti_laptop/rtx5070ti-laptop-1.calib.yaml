@@ -1,0 +1,24 @@
+schema: calib-v1
+machine: rtx5070ti-laptop-1
+data_sha256: 42808c059fdf99cf33c17fc94c7e22a48b3f121c03cda41fa46126d94fad62ca
+environment: Windows x64, NVIDIA 573.24, llama.cpp b13708 Vulkan, F16 weights/KV, FA on
+tier_read_bytes_per_s:
+  gddr:
+    value: 492765463167.3394
+    lo: 478194863156.1253
+    hi: 507336063178.5535
+    "n": 33
+efficiency: {}
+overhead_layer_s: null
+c0_s:
+  value: 0.0018297227202183812
+  lo: 0.00019462303775381125
+  hi: 0.0034648224026829514
+  "n": 9
+c1_s:
+  value: 0.00004312806366851095
+  lo: -0.00011137433378155805
+  hi: 0.00019763046111857994
+  "n": 9
+alpha_s: {}
+beta_bytes_per_s: {}

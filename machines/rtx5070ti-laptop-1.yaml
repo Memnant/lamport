@@ -1,0 +1,50 @@
+# Single-device resident allocation. Decimal board capacity is nominal.
+# Context-specific CUDA free/total snapshots are separate fields in probe.json.
+schema: machine-v1
+name: rtx5070ti-laptop-1
+description: "One NVIDIA GeForce RTX 5070 Ti Laptop GPU (12 GB GDDR7), resident inference"
+cost_kind: layerwise
+device_count: 1
+device:
+  paths:
+    - id: gddr
+      read_bytes_per_s: 514943920248
+      source:
+        ref: >-
+          experiments/rtx5070ti_laptop/probe.json, 768 MiB divided by the fastest
+          reference_mib_ms time in seconds. Attained payload read rate in B/s,
+          separate from the three calibration sizes.
+        confidence: measured
+  tiers:
+    - name: gddr
+      kind: gddr
+      path: gddr
+      capacity_bytes: 12GB
+      kv_formats: [fp16, bf16]
+      uses: [weights, kv, scratch]
+      source:
+        ref: "https://www.nvidia.com/en-us/geforce/laptops/compare/ RTX 5070 Ti Laptop, 12 GB GDDR7, 192-bit."
+        confidence: vendor_doc
+  compute:
+    peak_flops_per_s: {fp16: 65669837546039, bf16: 65623771047457}
+    efficiency: {decode: 0.7, prefill: 0.75, attention: 0.6}
+    source:
+      ref: >-
+        Dense FP32-accumulate MMA rates from experiments/rtx5070ti_laptop/probe.json,
+        dense_flops divided by the fastest dense_ms per type in seconds.
+        Efficiencies are assumptions inherited from machines/rtx4060-laptop-1.yaml.
+      confidence: assumed
+topology:
+  - level: node
+    devices: 1
+    bytes_per_s: 0
+    hop_ns: 0
+    source:
+      ref: "experiments/rtx5070ti_laptop/probe.json, one CUDA device selected and no inter-device path."
+      confidence: measured
+capabilities:
+  hal_level: 0
+  decode_from_host: false
+source:
+  ref: "https://www.nvidia.com/en-us/geforce/laptops/compare/ NVIDIA laptop comparison, RTX 5070 Ti Laptop GPU."
+  confidence: vendor_doc
