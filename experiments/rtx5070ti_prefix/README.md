@@ -36,6 +36,8 @@ The unmodified Lamport client sent independent random token IDs to eight closed-
 
 Primary mean time per output token (TPOT) was 15.57 ms with P and 15.46 ms with D. Median time to first token (TTFT) was 201.14 and 200.90 ms. The scorer resamples ten time windows within one launch for throughput. The four D/P ratios ranged from 0.971 to 1.014 across launches. The intervals do not measure restart uncertainty or establish equivalence.
 
+A [separate check with the stock CLI](RUN.md#additional-check-through-the-stock-cli) after the frozen experiment gave 0.995× [0.915, 1.074]. The CLI also flagged a worse p99 TTFT for the plan, 227.3 vs 208.2 ms. Run `python ../hackathon/score.py bench cli.json` here to check that additional pair. It is excluded from the five blocks above.
+
 ## Same launch, sixteen clients
 
 ![At sixteen clients, the capped plan delivered 102.5%, 94.2%, 76.4% and 66.8% of the default rate as the shared fraction increased.](throughput.svg)

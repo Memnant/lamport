@@ -63,3 +63,35 @@ The packer validates each complete arm and reads only allowlisted numerical fiel
 - `gpu` stores the samples in acquisition order, each with temperature (°C), utilization (%), free memory (MiB), power (W) and SM clock (MHz). Samples start before process launch and continue at roughly three-second intervals. Peak observed temperature was 74 °C. The smallest observed free memory was 1,828 MiB. No monitor stop occurred.
 - `profile.graph_sizes` contains the configured CUDA graph capture sizes reported at startup. Individual graph types can use subsets. Server-side queue and prefill counters use [vLLM's event times](https://github.com/vllm-project/vllm/blob/v0.11.2/vllm/v1/metrics/stats.py#L323-L350). They differ from the client wall clock and do not measure pure GPU kernel time.
 - `diagnostics.py --csv` writes the per-phase table. `figure.py` regenerates the static SVG from the paired rates, keeping the restart control separate.
+
+## Additional check through the stock CLI
+
+After [publishing the five blocks](https://github.com/Memnant/lamport/tree/8522341e04821b53c46b796b1b27e7cd39c4eaae/experiments/rtx5070ti_prefix), I repeated the first workload once through `lamport bench ab`. This is a post hoc check of the command path. The primary score, overload series and calibration stay frozen.
+
+Use the same environment and checkpoint as above, a free loopback port and an idle GPU. Start in this folder. Use `$work` as a private scratch directory. The script writes a temporary copy with the same KV compatibility adjustment used throughout. The CLI derives its own baseline from that copy. The server binds to loopback. Use a trusted local machine since the `ab` subcommand does not pass an API key to its client.
+
+```bash
+export VLLM_HOST_IP=127.0.0.1
+export work
+python - <<'PY'
+import json, os
+from pathlib import Path
+from serve_local import launch
+plan = json.loads(Path("plan.vllm.json").read_text())
+effective, _ = launch(plan, "P", auto_kv=True)
+(Path(os.environ["work"]) / "effective.json").write_text(json.dumps(effective, indent=2) + "\n")
+PY
+(
+    cd "$work"
+    ln -s "$LOCAL_WEIGHTS" qwen3-0.6b-base
+    port=$(python -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+    lamport bench ab effective.json --model qwen3-0.6b-base \
+        --concurrency 8 --requests 80 --prompt-tokens 3968 --output-tokens 128 \
+        --seed 58000 --port "$port" --startup-timeout 480 --engine-bin "$VLLM_BIN" \
+        -o cli.json -- --host 127.0.0.1 --served-model-name qwen3-0.6b-base \
+        --gpu-memory-utilization 0.55 --enable-prompt-tokens-details --disable-uvicorn-access-log
+)
+python ../hackathon/score.py bench "$work/cli.json"
+```
+
+The [saved output](cli.json) omits only the transient port from the two URLs. Both arms ran to completion. The CLI scored 0.995× [0.915, 1.074] from 458.81 default and 456.46 planned output tokens/s. Mean TPOT and median TTFT ratios were 1.004 and 1.001. The CLI also flagged a worse p99 TTFT of 227.3 versus 208.2 ms, ratio 1.092 [1.050, 1.110]. With 80 counted requests per arm the tail depends on very few observations. The two servers again reported 37,776 and 50,144 KV tokens. A separate local guard sampled up to 65 °C and at least 1,813 MiB free. Background CPU tests were running during this check.

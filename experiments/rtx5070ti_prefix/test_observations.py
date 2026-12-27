@@ -134,3 +134,21 @@ def test_missing_counter(data):
     bad.pop("prefix_cache_hits_total")
     with pytest.raises(ValueError, match="missing initial counter"):
         counters(0, bad, 64)
+
+
+def test_stock_cli_recheck():
+    from lamport import bench
+
+    primary = load("ab.json")
+    cli = load("cli.json")
+    assert cli["requests_from"] == {"prompt_tokens": 3968, "output_tokens": 128}
+    for arm in ("baseline", "plan"):
+        measured = cli[arm]
+        for key in ("launch", "model", "concurrency", "seed", "warmup"):
+            assert measured[key] == primary[arm][key]
+        records = [bench.Record(**r) for r in measured["records"]]
+        assert len(records) == 80
+        assert all(r.ok and r.generated == r.output_tokens == 128 for r in records)
+        assert all(r.prompt_tokens == 3968 and r.start_s <= r.first_s <= r.end_s for r in records)
+        assert bench.summarise(records) == measured["summary"]
+    assert bench.compare(cli["baseline"], cli["plan"]) == cli["comparison"]
