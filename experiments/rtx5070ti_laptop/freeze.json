@@ -1,0 +1,12 @@
+{
+  "PROTOCOL.md": "dfc7b8742e910d664db51a428a876d306f29b2d1b98308ce96146a4085c4887f",
+  "bandwidth.yaml": "d64b6a748e5dcc5dc26de6d2359d83e80de78dfecf23a2a22eff6d523c4c2cf9",
+  "collect.py": "66e480e3d8c8a8541e574c2cc5fdbe6e577ef84c372723ada1b6c6bfcb0efb7e",
+  "fit.jsonl": "5e6725d35e42245c9b298b8ccd512d4680bcbb5d8b560e73a79d6079901d05f8",
+  "measurements.yaml": "f80f6e9c8556ccb89f9e8fa62e078be2745ccc7a3172fc6d6b4f0274bf45e58d",
+  "observe.py": "d243d8cba3827dae0266a02ac36248c4a234fbb9b5bfec86de615ab304023c16",
+  "probe.json": "24aa5c35f1c91f46f0c41d66c3c4d56caa60a1d9a20f04d1c1afe03bbd3aedc6",
+  "probe.py": "e63a2db5224f916ee695d23ab3624b88bae08b042814505b508d8e9f27aa205d",
+  "rtx5070ti-laptop-1.calib.yaml": "d6e25285a946f3cb990fd80b04d572aff3ae7ffa8f0300ebd13143ef7ec300dc",
+  "rtx5070ti-laptop-1.yaml": "74f6135f0eec8874c6c5db1e5c7f82bb3e9c89a78ff9c06275a9ee4c05b74121"
+}
