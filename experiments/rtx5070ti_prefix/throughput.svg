@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="426" viewBox="0 0 920 426">
+<title>Output rate ratios at 16 clients by shared prompt fraction</title>
+<desc>Circles and whiskers show the median and range of four paired ratios. Diamonds show the second default divided by the first default.</desc>
+<rect width="920" height="426" fill="#f9fbfd"/>
+<g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<text x="28" y="39" font-size="27" font-weight="700" fill="#102a43" text-anchor="start">Throughput at 16 clients</text>
+<path d="M30 71 L65 71" stroke="#005f75" stroke-width="3"/>
+<circle cx="47" cy="71" r="7.5" fill="#005f75" stroke="white" stroke-width="1.5"/>
+<text x="76" y="77" font-size="16" font-weight="600" fill="#005f75" text-anchor="start">Cap / default   (median and range of four pairs)</text>
+<path d="M515 65 l6 6 -6 6 -6 -6 z" fill="white" stroke="#994700" stroke-width="2.4"/>
+<text x="533" y="77" font-size="16" font-weight="600" fill="#994700" text-anchor="start">Default / default   (one restart pair)</text>
+<text x="28" y="117" font-size="16" font-weight="600" fill="#485c6d" text-anchor="start">Shared input</text>
+<text x="805" y="117" font-size="16" font-weight="600" fill="#485c6d" text-anchor="end">Median</text>
+<text x="892" y="117" font-size="16" font-weight="600" fill="#485c6d" text-anchor="end">Restart</text>
+<path d="M180.0 133 L180.0 351" stroke="#d6e1e8" stroke-width="1"/>
+<text x="180.0" y="118" font-size="16" font-weight="400" fill="#485c6d" text-anchor="middle">60%</text>
+<path d="M281.0 133 L281.0 351" stroke="#d6e1e8" stroke-width="1"/>
+<text x="281.0" y="118" font-size="16" font-weight="400" fill="#485c6d" text-anchor="middle">70%</text>
+<path d="M382.0 133 L382.0 351" stroke="#d6e1e8" stroke-width="1"/>
+<text x="382.0" y="118" font-size="16" font-weight="400" fill="#485c6d" text-anchor="middle">80%</text>
+<path d="M483.0 133 L483.0 351" stroke="#d6e1e8" stroke-width="1"/>
+<text x="483.0" y="118" font-size="16" font-weight="400" fill="#485c6d" text-anchor="middle">90%</text>
+<path d="M584.0 133 L584.0 351" stroke="#9bafbc" stroke-width="2"/>
+<text x="584.0" y="118" font-size="16" font-weight="600" fill="#485c6d" text-anchor="middle">100%</text>
+<path d="M685.0 133 L685.0 351" stroke="#d6e1e8" stroke-width="1"/>
+<text x="685.0" y="118" font-size="16" font-weight="400" fill="#485c6d" text-anchor="middle">110%</text>
+<text x="28" y="162" font-size="21" font-weight="600" fill="#102a43" text-anchor="start">0%</text>
+<path d="M592.27 151 L635.65 151" stroke="#005f75" stroke-width="4"/>
+<path d="M592.27 146 L592.27 156" stroke="#005f75" stroke-width="2"/>
+<path d="M635.65 146 L635.65 156" stroke="#005f75" stroke-width="2"/>
+<circle cx="609.28" cy="151" r="7.5" fill="#005f75" stroke="white" stroke-width="1.5"/>
+<path d="M589.4 162 l6 6 -6 6 -6 -6 z" fill="white" stroke="#994700" stroke-width="2.4"/>
+<text x="805" y="162" font-size="19" font-weight="700" fill="#005f75" text-anchor="end">102.5%</text>
+<text x="892" y="162" font-size="17" font-weight="600" fill="#994700" text-anchor="end">100.5%</text>
+<text x="28" y="219" font-size="21" font-weight="600" fill="#102a43" text-anchor="start">25%</text>
+<path d="M501.7 208 L558.36 208" stroke="#005f75" stroke-width="4"/>
+<path d="M501.7 203 L501.7 213" stroke="#005f75" stroke-width="2"/>
+<path d="M558.36 203 L558.36 213" stroke="#005f75" stroke-width="2"/>
+<circle cx="525.2" cy="208" r="7.5" fill="#005f75" stroke="white" stroke-width="1.5"/>
+<path d="M581.21 219 l6 6 -6 6 -6 -6 z" fill="white" stroke="#994700" stroke-width="2.4"/>
+<text x="805" y="219" font-size="19" font-weight="700" fill="#005f75" text-anchor="end">94.2%</text>
+<text x="892" y="219" font-size="17" font-weight="600" fill="#994700" text-anchor="end">99.7%</text>
+<text x="28" y="276" font-size="21" font-weight="600" fill="#102a43" text-anchor="start">50%</text>
+<path d="M311.97 265 L360.05 265" stroke="#005f75" stroke-width="4"/>
+<path d="M311.97 260 L311.97 270" stroke="#005f75" stroke-width="2"/>
+<path d="M360.05 260 L360.05 270" stroke="#005f75" stroke-width="2"/>
+<circle cx="345.28" cy="265" r="7.5" fill="#005f75" stroke="white" stroke-width="1.5"/>
+<path d="M595.3 276 l6 6 -6 6 -6 -6 z" fill="white" stroke="#994700" stroke-width="2.4"/>
+<text x="805" y="276" font-size="19" font-weight="700" fill="#005f75" text-anchor="end">76.4%</text>
+<text x="892" y="276" font-size="17" font-weight="600" fill="#994700" text-anchor="end">101.1%</text>
+<text x="28" y="333" font-size="21" font-weight="600" fill="#102a43" text-anchor="start">75%</text>
+<path d="M241.01 322 L265.87 322" stroke="#005f75" stroke-width="4"/>
+<path d="M241.01 317 L241.01 327" stroke="#005f75" stroke-width="2"/>
+<path d="M265.87 317 L265.87 327" stroke="#005f75" stroke-width="2"/>
+<circle cx="248.38" cy="322" r="7.5" fill="#005f75" stroke="white" stroke-width="1.5"/>
+<path d="M593.34 333 l6 6 -6 6 -6 -6 z" fill="white" stroke="#994700" stroke-width="2.4"/>
+<text x="805" y="333" font-size="19" font-weight="700" fill="#005f75" text-anchor="end">66.8%</text>
+<text x="892" y="333" font-size="17" font-weight="600" fill="#994700" text-anchor="end">100.9%</text>
+<path d="M28 365 L892 365" stroke="#cbd9e3" stroke-width="1"/>
+<text x="28" y="390" font-size="16" font-weight="400" fill="#485c6d" text-anchor="start">100% means equal output rates. Whiskers show the observed range across four pairs.</text>
+<text x="28" y="412" font-size="16" font-weight="400" fill="#485c6d" text-anchor="start">8-sequence cap. Each level has 64 requests with 3,968 input and 128 output tokens.</text>
+</g>
+</svg>
