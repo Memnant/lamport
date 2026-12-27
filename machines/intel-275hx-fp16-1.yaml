@@ -1,0 +1,61 @@
+# Replay from the repository root with python experiments/intel_275hx_fp16/replay.py
+schema: machine-v1
+name: intel-275hx-fp16-1
+description: "Intel Graphics on a Core Ultra 9 275HX. FP16, one verified 2 GiB shared DDR5 pool."
+cost_kind: layerwise
+device_count: 1
+device:
+  paths:
+    - id: shared_bus
+      read_bytes_per_s: 79718520318
+      source:
+        ref: >-
+          experiments/intel_275hx_fp16/run-{0,1,2}.json, cases.stream.
+          One 256 MiB scan per event. Logical input bytes over the median of
+          the three session medians, rounded to bytes per second.
+        confidence: measured
+  tiers:
+    - name: shared
+      kind: ddr
+      path: shared_bus
+      capacity_bytes: 2147483648
+      kv_formats: [fp16]
+      uses: [weights, kv, scratch]
+      source:
+        ref: >-
+          experiments/intel_275hx_fp16/run-{0,1,2}.json, pool.slabs and host.memory.
+          A bounded working set of eight simultaneous OpenCL allocations on the
+          integrated GPU. Every word verified after all writes. See README.md
+          in the experiment for physical RAM, driver limits and free memory.
+        confidence: measured
+  compute:
+    peak_flops_per_s: {fp16: 1063403415990}
+    efficiency: {decode: 0.15862851, prefill: 0.77375009, attention: 0.03105883}
+    source:
+      ref: >-
+        experiments/intel_275hx_fp16/replay.py and run-{0,1,2}.json.
+        Best observed non-check FP16 dense rate. Efficiencies from separate
+        eight-row and 128-row projections and eight single-query sequences
+        with 512 visible tokens, each relative to the unrounded peak.
+        Attention uses FP16 storage and FP32 products and reductions.
+      confidence: measured
+topology:
+  - level: package
+    devices: 1
+    bytes_per_s: 0
+    hop_ns: 0
+    source:
+      ref: >-
+        experiments/intel_275hx_fp16/run-{0,1,2}.json, context_devices.
+        The OpenCL context contains just the integrated GPU. There is
+        no inter-device hop in this configuration.
+      confidence: measured
+capabilities:
+  hal_level: 0
+  decode_from_host: false
+source:
+  ref: >-
+    experiments/intel_275hx_fp16/README.md, capture.py and run-{0,1,2}.json.
+    One Intel Graphics 0x7D67 context with one shared address pool and no
+    secondary tier. Profile limited to the captured resident kernel shapes.
+  confidence: measured
