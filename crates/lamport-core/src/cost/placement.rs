@@ -4,7 +4,7 @@
 //! fixed split and state, minimise `Σ_l z_l + z_head` subject to
 //! `z_l ≥ t_comp_l`, `z_l ≥ Σ_{t on p} bytes_{l,t}/bw_t + lat_p·u_{l,p}` per path,
 //! `z_l ≥ sharers·Σ_{t via n} bytes_{l,t}/bw_n` per shared node, and per-stage capacity, with
-//! binary path-use indicators `u`. Exact for the cost model up to the MIP gap (1e-6).
+//! binary path-use indicators `u`. The integer solve uses a zero MIP gap (decision 0017).
 //! Capacity rows are normalised to tier limits (byte-scaled rows next to microsecond rows break
 //! the solver's numerics). Classes per layer are `[weights, expert, kv]`.
 //!
@@ -13,10 +13,9 @@
 //! problems with identical stages cached within a single search/placement call. In `Mode::Hal`,
 //! identical layers assigned the same binary path-usage mask `u ∈ {0, 1}^np` share a convex
 //! feasible set, so averaging continuous tier fractions per `(layer_type, mask)` reduces `N·np`
-//! binaries to `≤ 2^np` integer subset counts with identical optimal value. The continuous
-//! relaxation of this aggregated model is solved first; when integral or when closed-form
-//! union-mask rounding is certified within `1e-7` of the LP lower bound (10× tighter than the
-//! 1e-6 MIP gap), the exact MILP solve is skipped. `Mode::Engine` solves the exact per-stage
+//! binaries to `≤ 2^np` integer subset counts with identical optimal value. When the latency and
+//! count constraints permit, LPs suffice to determine the same time and canonical counts.
+//! Otherwise use the full lexicographic solve (decision 0017). `Mode::Engine` solves the exact per-stage
 //! MILP directly.
 
 use std::collections::{BTreeMap, HashMap};
@@ -1093,6 +1092,29 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
         }
     }
 
+    /// A type's full mask comes last. Adding an unused path only adds z >= latency * m:
+    /// no nonzero read coefficient on it was allowed in the smaller mask. Compute and
+    /// mean read time over all paths each lower-bound z per layer. If either covers
+    /// every latency, sum the groups into the full mask: all class sums, capacities,
+    /// shared nodes and time survive the sum. Conversely the full counts are integral.
+    #[allow(clippy::cast_precision_loss)]
+    fn can_merge_masks(&self, types: &[TypeMaskInfo]) -> bool {
+        types.iter().all(|info| {
+            let lt = &self.type_terms[info.tid];
+            let mut read = 0.0;
+            for &c in &info.active_classes {
+                let cost = self
+                    .tier_read_cost
+                    .iter()
+                    .map(|tier| lt.read[c] * tier[c] * US)
+                    .fold(f64::INFINITY, f64::min);
+                read = add_down(read, cost);
+            }
+            let floor = (lt.t_comp * US).max(div_down(read, self.path_lat_us.len() as f64));
+            floor.is_finite() && info.lat_paths.iter().all(|&p| floor >= self.path_lat_us[p])
+        })
+    }
+
     /// Exact subset-aggregated per-stage MILP for `Mode::Hal`.
     ///
     /// Within one stage, identical layers assigned the same binary path-usage mask `u ∈ {0,1}^np`
@@ -1445,11 +1467,16 @@ impl<'c, 'a> PlacementContext<'c, 'a> {
             (pb, all_mask_cols, xh_base, xe_base, xd_base, zd_idx)
         };
 
-        // The aggregated problem is small, so the exact lexicographic solve (decision 0017)
-        // runs on it directly.
         let (milp, all_mask_cols, xh_base, xe_base, xd_base, _) = build_pb();
-        let Some((xs, obj_us)) = solve_canonical(&milp, None)? else {
-            return Ok(AggregatedSolve::Solved(None));
+        let (xs, obj_us) = if self.can_merge_masks(&type_infos)
+            && let Ok(Some(result)) = solve_mask_counts(&milp, &all_mask_cols)
+        {
+            result
+        } else {
+            let Some(result) = solve_canonical(&milp, None)? else {
+                return Ok(AggregatedSolve::Solved(None));
+            };
+            result
         };
 
         // Reconstruct per-type layer lists in canonical order (decision 0017): groups that use
@@ -2071,6 +2098,15 @@ impl Milp {
         (self.lo[j], self.hi[j], self.int[j]) = (v, v, false);
     }
 
+    /// The LP shortcut used before starting the integer solver. Keep it
+    /// identical when a mask split suggests a different integer assignment.
+    fn counts_integral(&self, x: &[f64]) -> bool {
+        self.int
+            .iter()
+            .zip(x)
+            .all(|(&i, &v)| !i || (v - v.round()).abs() <= 1e-9)
+    }
+
     /// The LP relaxation: every column continuous.
     pub(crate) fn relax(&mut self) {
         self.int.fill(false);
@@ -2084,6 +2120,31 @@ impl Milp {
                 (self.lo[j], self.hi[j], self.int[j]) = (v, v, false);
             }
         }
+    }
+
+    /// Constrain the canonical integer choice to the time optimum (decision 0017).
+    fn holding_time(&self, first: &Solved) -> (Self, f64) {
+        let mut held = self.clone();
+        // Held at the larger of the solver's optimum and its value with the integer columns
+        // rounded: a solution within the solver's tolerance of integral can report slightly
+        // less than any integral one reaches.
+        let rounded: f64 = (0..self.time.len())
+            .map(|j| {
+                self.time[j]
+                    * if self.int[j] {
+                        first.x[j].round()
+                    } else {
+                        first.x[j]
+                    }
+            })
+            .sum();
+        let bound = first.fun.max(rounded) * (1.0 + CANON_REL_SLACK) + CANON_ABS_SLACK_US;
+        let time_cols: Vec<_> = (0..self.time.len())
+            .filter(|&j| self.time[j] != 0.0)
+            .map(|j| (j, self.time[j]))
+            .collect();
+        held.add_row(..=bound, time_cols);
+        (held, bound)
     }
 
     /// The face of time-optimal solutions of this LP, from an optimal solution and its duals:
@@ -2363,12 +2424,7 @@ pub(crate) fn solve_mip(
     let Some(lp) = solve_exact(&relaxed.problem(canonical), false, None)? else {
         return Ok(None);
     };
-    let integral = m
-        .int
-        .iter()
-        .zip(&lp.x)
-        .all(|(&i, &v)| !i || (v - v.round()).abs() <= 1e-9);
-    if integral {
+    if m.counts_integral(&lp.x) {
         return Ok(Some(lp));
     }
     solve_exact(&m.problem(canonical), true, start)
@@ -2396,26 +2452,7 @@ pub(crate) fn solve_canonical(
     };
     let mut fixed = m.clone();
     if m.int.iter().any(|&i| i) {
-        let mut held = m.clone();
-        // Held at the larger of the solver's optimum and its value with the integer columns
-        // rounded: a solution within the solver's tolerance of integral can report slightly
-        // less than any integral one reaches.
-        let rounded: f64 = (0..m.time.len())
-            .map(|j| {
-                m.time[j]
-                    * if m.int[j] {
-                        first.x[j].round()
-                    } else {
-                        first.x[j]
-                    }
-            })
-            .sum();
-        let bound = first.fun.max(rounded) * (1.0 + CANON_REL_SLACK) + CANON_ABS_SLACK_US;
-        let time_cols: Vec<_> = (0..m.time.len())
-            .filter(|&j| m.time[j] != 0.0)
-            .map(|j| (j, m.time[j]))
-            .collect();
-        held.add_row(..=bound, time_cols);
+        let (held, _) = m.holding_time(&first);
         let canon_sol = solve_mip(&held, true, Some(&first.x))?
             .ok_or_else(|| fail("no placement at the time optimum"))?;
         let ints = canon_sol.x;
@@ -2423,16 +2460,265 @@ pub(crate) fn solve_canonical(
     }
     let timed = solve_exact(&fixed.problem(false), false, None)?
         .ok_or_else(|| fail("the integer choice has no placement"))?;
-    let face = fixed.optimal_face(&timed);
-    let canon = solve_exact(&face.problem(true), false, None)?
-        .ok_or_else(|| fail("no placement on the time-optimal face"))?;
-    let xs = exact_vertex(&face, &canon.x).unwrap_or_else(|| {
-        #[cfg(test)]
+    canonical_vertex(&fixed, &timed, None)
+}
+
+fn canonical_vertex(
+    fixed: &Milp,
+    timed: &Solved,
+    time_and_rival: Option<(f64, f64)>,
+) -> Result<Option<(Vec<f64>, f64)>, CostError> {
+    let face = fixed.optimal_face(timed);
+    let canon = solve_exact(&face.problem(true), false, None)?.ok_or_else(|| {
+        CostError::Solver("canonical placement: no placement on the time-optimal face".into())
+    })?;
+    let rebuilt = exact_vertex(&face, &canon.x);
+    if let Some((limit, lower)) = time_and_rival {
+        let Some(ref xs) = rebuilt else {
+            return Ok(None);
+        };
+        if !beats_other_masks(fixed, &canon.x, limit, lower)
+            || !beats_other_masks(fixed, xs, limit, lower)
+        {
+            return Ok(None);
+        }
+    }
+    #[cfg(test)]
+    if rebuilt.is_none() {
         INEXACT.with(|c| c.set(c.get() + 1));
-        canon.x.clone()
-    });
-    let fun = m.time.iter().zip(&xs).map(|(c, v)| c * v).sum();
+    }
+    let xs = rebuilt.unwrap_or(canon.x);
+    let fun = fixed.time.iter().zip(&xs).map(|(c, v)| c * v).sum();
     Ok(Some((xs, fun)))
+}
+
+/// Solve the aggregated problem after proving the first objective can use full masks.
+/// A failed auxiliary solve or an inconclusive bound leaves the original MILP intact.
+fn solve_mask_counts(
+    m: &Milp,
+    groups: &[Vec<MaskCols>],
+) -> Result<Option<(Vec<f64>, f64)>, CostError> {
+    // Full masks need not minimise the secondary objective. Try keeping just those
+    // counts, plus (for one type with at least three paths) the mask omitting its
+    // first path. Which masks to try is only a heuristic: the bounds below must exclude
+    // every competing integer assignment, including ties, before we use the result.
+    let pair = match groups {
+        [group] => group
+            .last()
+            .filter(|full| full.mask.count_ones() >= 3)
+            .and_then(|full| {
+                group
+                    .iter()
+                    .find(|mc| mc.mask == full.mask - 1)
+                    .map(|other| (other.m_idx, full.m_idx))
+            }),
+        _ => None,
+    };
+    let mut fixed = m.clone();
+    let mut outside = Vec::new();
+    for group in groups {
+        let Some((full, rest)) = group.split_last() else {
+            return Ok(None);
+        };
+        fixed.fix_column(full.m_idx, m.hi[full.m_idx]);
+        for mc in rest {
+            fixed.fix_column(mc.m_idx, 0.0);
+            if pair.is_none_or(|(j, _)| j != mc.m_idx) {
+                outside.push((mc.m_idx, 1.0));
+            }
+        }
+    }
+    let Some(mut timed) = solve_exact(&fixed.problem(false), false, None)? else {
+        return Ok(None);
+    };
+    let (mut held, limit) = m.holding_time(&timed);
+    held.relax();
+    // If any omitted mask is used, at least one layer lies outside our shortlist.
+    // Relaxing the integer counts covers every such competitor in one LP.
+    let mut lower = f64::INFINITY;
+    if !outside.is_empty() {
+        let mut rival = held.clone();
+        rival.add_row(1.0.., &outside);
+        if let Some(sol) = solve_exact(&rival.problem(true), false, None)? {
+            if pair.is_none() {
+                return Ok(None);
+            }
+            lower = canonical_lower_bound(&rival, &sol, limit);
+        }
+    }
+    if let Some((a, b)) = pair {
+        // Check the original relaxation before removing any masks. If
+        // solve_mip would round this solution, do not choose other counts
+        // even when they give a smaller cost with counts fixed.
+        let Some(lp) = solve_exact(&held.problem(true), false, None)? else {
+            return Ok(None);
+        };
+        for &(j, _) in &outside {
+            held.fix_column(j, 0.0);
+        }
+        let split = if outside.iter().any(|&(j, _)| lp.x[j] > 0.0) {
+            let Some(restricted) = solve_exact(&held.problem(true), false, None)? else {
+                return Ok(None);
+            };
+            restricted.x[b]
+        } else {
+            lp.x[b]
+        };
+        let Some((count, other)) = split_count(&held, a, b, limit, split)? else {
+            return Ok(None);
+        };
+        lower = lower.min(other);
+        if count < m.hi[b] {
+            fixed.fix_column(a, m.hi[b] - count);
+            fixed.fix_column(b, count);
+            let Some(time) = solve_exact(&fixed.problem(false), false, None)? else {
+                return Ok(None);
+            };
+            timed = time;
+        }
+        if m.counts_integral(&lp.x)
+            && m.int
+                .iter()
+                .enumerate()
+                .any(|(j, &int)| int && (lp.x[j].round() - fixed.lo[j]).abs() >= 1.0)
+        {
+            return Ok(None);
+        }
+    }
+    if !timed.fun.is_finite() || timed.fun > limit {
+        return Ok(None);
+    }
+    canonical_vertex(&fixed, &timed, Some((limit, lower)))
+}
+
+/// A mask choice must fit the time window and beat the lower bound on *every* other
+/// integer choice. Check both solutions: snapping a share to a bound can remove a
+/// small, expensive fraction and manufacture a win that the LP did not have.
+fn beats_other_masks(m: &Milp, x: &[f64], limit: f64, lower: f64) -> bool {
+    if x.iter().enumerate().any(|(j, &v)| {
+        let slack = 64.0 * f64::EPSILON * (1.0 + v.abs());
+        !v.is_finite() || v < m.lo[j] - slack || v > m.hi[j] + slack
+    }) || m.rows.iter().any(|r| {
+        let (act, mag) = r.activity(x);
+        // The time rows are in microseconds. Shares and capacity rows
+        // are dimensionless: there a small missing fraction can be costly.
+        let slack = if r.coefs.iter().any(|&(j, _)| m.time[j] != 0.0) {
+            (CANON_REL_SLACK * (1.0 + mag)).min(CANON_ABS_SLACK_US)
+        } else {
+            64.0 * f64::EPSILON * (1.0 + mag)
+        };
+        !act.is_finite() || !mag.is_finite() || act < r.lo - slack || act > r.hi + slack
+    }) {
+        return false;
+    }
+    let upper = |cost: &[f64]| {
+        cost.iter()
+            .zip(x)
+            .fold(0.0, |sum, (&c, &v)| add_up(sum, mul_up(c, v.max(0.0))))
+    };
+    let score = upper(&m.canon);
+    limit.is_finite()
+        && upper(&m.time) <= limit
+        && score.is_finite()
+        && add_up(
+            add_up(score, CANON_ABS_SLACK_US),
+            mul_up(score.abs(), CANON_REL_SLACK),
+        ) < lower
+}
+
+/// Bound the canonical cost on a held-time relaxation. For any multipliers y,
+/// c*x = y*(A*x) + (c - A' y)*x. Bound the first term by the row bounds and the
+/// second by the column bounds. All columns are nonnegative. Only unit-cost time
+/// columns lack upper bounds, and each of those is at most the held time.
+/// This also works when we tighten a bound *after* the LP returned y.
+#[allow(clippy::float_cmp)]
+fn canonical_lower_bound(m: &Milp, s: &Solved, limit: f64) -> f64 {
+    let mut rc = m.canon.clone();
+    let mut value = 0.0;
+    for (row, &y) in m.rows.iter().zip(&s.row_dual) {
+        if y == 0.0 {
+            continue;
+        }
+        let bound = if y > 0.0 { row.lo } else { row.hi };
+        if !bound.is_finite() || !y.is_finite() {
+            return f64::NEG_INFINITY;
+        }
+        value = add_down(value, mul_down(y, bound));
+        for &(j, c) in &row.coefs {
+            rc[j] = sub_down(rc[j], mul_up(c, y));
+        }
+    }
+    for (j, &r) in rc.iter().enumerate() {
+        if !r.is_finite() {
+            return f64::NEG_INFINITY;
+        }
+        let bound = if r >= 0.0 {
+            m.lo[j]
+        } else if m.hi[j].is_finite() {
+            m.hi[j]
+        } else if m.time[j] == 1.0 {
+            limit
+        } else {
+            return f64::NEG_INFINITY;
+        };
+        value = add_down(value, mul_down(r, bound));
+    }
+    if value.is_finite() {
+        value
+    } else {
+        f64::NEG_INFINITY
+    }
+}
+
+/// Two counts remain, summing to n. Split at the given LP value. The two
+/// half-LPs cover all integer counts. Nominate a boundary count, then bound
+/// every other integer, including those in the same half as the nominee.
+#[allow(clippy::float_cmp)] // layer counts are integers
+fn split_count(
+    m: &Milp,
+    a: usize,
+    b: usize,
+    limit: f64,
+    relaxed: f64,
+) -> Result<Option<(f64, f64)>, CostError> {
+    let n = m.hi[b];
+    let k = relaxed.floor().clamp(0.0, n - 1.0);
+    let mut halves = Vec::new();
+    for (lo, hi) in [(0.0, k), (k + 1.0, n)] {
+        let mut side = m.clone();
+        (side.lo[b], side.hi[b]) = (lo, hi);
+        if let Some(sol) = solve_exact(&side.problem(true), false, None)? {
+            halves.push((side, sol));
+        }
+    }
+    halves.sort_by(|x, y| y.1.fun.total_cmp(&x.1.fun));
+    let Some((mut side, sol)) = halves.pop() else {
+        return Ok(None);
+    };
+    let count = sol.x[b].round();
+    if !sol.x[a].is_finite()
+        || !count.is_finite()
+        || (sol.x[b] - count).abs() > 1e-9
+        || (sol.x[a] - (n - count)).abs() > 1e-9
+    {
+        return Ok(None);
+    }
+    if count == side.lo[b] {
+        side.lo[b] += 1.0;
+    } else if count == side.hi[b] {
+        side.hi[b] -= 1.0;
+    } else {
+        return Ok(None);
+    }
+    let mut lower = if side.lo[b] > side.hi[b] {
+        f64::INFINITY
+    } else {
+        canonical_lower_bound(&side, &sol, limit)
+    };
+    if let Some((rest, r)) = halves.pop() {
+        lower = lower.min(canonical_lower_bound(&rest, &r, limit));
+    }
+    Ok(Some((count, lower)))
 }
 
 #[cfg(test)]
@@ -2529,6 +2815,160 @@ mod tests {
             .and_then(|p| p.parent())
             .expect("workspace root")
             .to_path_buf()
+    }
+
+    #[test]
+    fn losing_the_time_optimum_is_a_solver_error() {
+        let mut m = Milp::default();
+        let x = m.add_column(1.0, 0.0..=1.0);
+        m.add_row(0.25.., [(x, 1.0)]);
+        let mut timed = solve_exact(&m.problem(false), false, None)
+            .unwrap()
+            .unwrap();
+        // Simulate a bad reduced cost. Taking the nearer bound would force x = 0,
+        // contradicting a feasible time solve. Search must not skip this split.
+        timed.col_dual[x] = 1.0;
+        assert!(matches!(
+            canonical_vertex(&m, &timed, None),
+            Err(CostError::Solver(_))
+        ));
+    }
+
+    #[test]
+    fn rounding_a_small_column_must_not_hide_a_better_mask() {
+        // Putting all four layers on mask 6 costs 2e-6 of an expensive share.
+        // Snapping y to 4 removes that charge. Moving one layer to 3 is cheaper.
+        let mut m = Milp::default();
+        let r = m.add_column_with_integrality(0.0, 0.0..=4.0, true);
+        let a = m.add_column_with_integrality(0.0, 0.0..=4.0, true);
+        let b = m.add_column_with_integrality(0.0, 0.0..=4.0, true);
+        let x = m.add_column(0.0, 0.0..=4.0);
+        let y = m.add_column(0.0, 0.0..=4.0);
+        let z = m.add_column(1.0, 0.0..);
+        m.add_row(4.0..=4.0, [(r, 1.0), (a, 1.0), (b, 1.0)]);
+        m.add_row(1.0.., [(z, 1.0)]);
+        m.add_row(0.0..=0.0, [(x, 1.0), (y, 1.0), (a, -1.0)]);
+        m.add_row(..=3.999_998, [(y, 1.0)]);
+        m.set_canon(r, 0.00225);
+        m.set_canon(a, 0.002);
+        m.set_canon(b, 0.01);
+        m.set_canon(x, 1000.0);
+        let group = |mask, m_idx| MaskCols {
+            mask,
+            m_idx,
+            z_idx: z,
+            x_cols: vec![],
+        };
+        let groups = [vec![group(3, r), group(6, a), group(7, b)]];
+        let (reference, _) = solve_canonical(&m, None).unwrap().unwrap();
+        assert_eq!(reference[r].to_bits(), 1.0_f64.to_bits());
+        assert!(solve_mask_counts(&m, &groups).unwrap().is_none());
+    }
+
+    #[test]
+    fn mask_counts_check_both_sides_and_decline_ties() {
+        // Two counts a+b=4. All counts have the same time, but the secondary
+        // cost is |b-target|. There are no other masks to put in the rival LP.
+        for (target, expected) in [
+            (1.25, Some(1.0)),
+            (1.75, Some(2.0)),
+            (1.5, None),
+            (1.5 + 1e-8, None),
+        ] {
+            let mut m = Milp::default();
+            let a = m.add_column_with_integrality(0.0, 0.0..=4.0, true);
+            let b = m.add_column_with_integrality(0.0, 0.0..=4.0, true);
+            let z = m.add_column(1.0, 0.0..);
+            let x = m.add_column(0.0, 0.0..=4.0);
+            m.add_row(4.0..=4.0, [(a, 1.0), (b, 1.0)]);
+            m.add_row(4.0.., [(z, 1.0)]);
+            m.add_row(target.., [(x, 1.0), (b, 1.0)]);
+            m.add_row(-target.., [(x, 1.0), (b, -1.0)]);
+            m.set_canon(x, 1.0);
+            let group = |mask, m_idx| MaskCols {
+                mask,
+                m_idx,
+                z_idx: z,
+                x_cols: vec![],
+            };
+            let groups = [vec![group(6, a), group(7, b)]];
+            let fast = solve_mask_counts(&m, &groups).unwrap();
+            assert_eq!(fast.as_ref().map(|(v, _)| v[b]), expected);
+            if let Some((v, t)) = fast {
+                let (reference, time) = solve_canonical(&m, None).unwrap().unwrap();
+                assert_eq!(v, reference);
+                assert_eq!(t.to_bits(), time.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn near_integer_relaxation_keeps_the_existing_rounding_rule() {
+        // The relaxation prefers b = 2e-6 / 4096. solve_mip accepts and
+        // rounds that to zero, even though b = 1 beats b = 0 at fixed counts.
+        let mut m = Milp::default();
+        let a = m.add_column_with_integrality(0.0, 0.0..=4.0, true);
+        let b = m.add_column_with_integrality(0.0, 0.0..=4.0, true);
+        let z = m.add_column(1.0, 0.0..);
+        let x = m.add_column(0.0, 0.0..=4.0);
+        m.add_row(4.0..=4.0, [(a, 1.0), (b, 1.0)]);
+        m.add_row(4.0.., [(z, 1.0)]);
+        m.add_row(2e-6.., [(x, 1.0), (b, 4096.0)]);
+        m.set_canon(x, 1000.0);
+        m.set_canon(b, 0.001);
+        let group = |mask, m_idx| MaskCols {
+            mask,
+            m_idx,
+            z_idx: z,
+            x_cols: vec![],
+        };
+        let groups = [vec![group(6, a), group(7, b)]];
+        let (reference, _) = solve_canonical(&m, None).unwrap().unwrap();
+        assert_eq!(reference[b].to_bits(), 0.0_f64.to_bits());
+        assert!(solve_mask_counts(&m, &groups).unwrap().is_none());
+    }
+
+    #[test]
+    fn snapping_must_not_spend_capacity_slack_to_beat_a_rival() {
+        // A difference smaller than the solver's row tolerance can still
+        // matter when the last fraction pays a high canonical price.
+        let mut m = Milp::default();
+        let eps = 2.0_f64.powi(-30);
+        let x = m.add_column(0.0, 0.0..=4.0);
+        let y = m.add_column(0.0, 0.0..=4.0);
+        m.add_row(4.0..=4.0, [(x, 1.0), (y, 1.0)]);
+        m.add_row(..=4.0 - eps, [(y, 1.0)]);
+        m.set_canon(x, 2048.0);
+        let rival = 1536.0 * eps;
+        for shares in [[0.0, 4.0 - eps], [0.0, 4.0], [eps, 4.0 - eps]] {
+            assert!(!beats_other_masks(&m, &shares, 4.0, rival));
+        }
+        assert!(beats_other_masks(&m, &[eps, 4.0 - eps], 4.0, 1.0));
+    }
+
+    #[test]
+    fn a_time_optimal_full_mask_need_not_be_canonical() {
+        let mut m = Milp::default();
+        let a = m.add_column_with_integrality(0.0, 0.0..=2.0, true);
+        let b = m.add_column_with_integrality(0.0, 0.0..=2.0, true);
+        let z = m.add_column(1.0, 0.0..);
+        let group = |mask, m_idx| MaskCols {
+            mask,
+            m_idx,
+            z_idx: z,
+            x_cols: vec![],
+        };
+        let groups = [vec![group(1, a), group(3, b)]];
+        m.add_row(2.0..=2.0, [(a, 1.0), (b, 1.0)]);
+        m.add_row(2.0.., [(z, 1.0)]);
+        m.set_canon(b, 1.0);
+        assert!(solve_mask_counts(&m, &groups).unwrap().is_none());
+        // Now a single layer on the smaller mask costs a unit of time.
+        m.add_row(2.0.., [(z, 1.0), (a, -1.0)]);
+        let (v, t) = solve_mask_counts(&m, &groups).unwrap().unwrap();
+        let (reference, time) = solve_canonical(&m, None).unwrap().unwrap();
+        assert_eq!(v, reference);
+        assert_eq!(t.to_bits(), time.to_bits());
     }
 
     /// Reference unaggregated continuous LP relaxation (mirrors `main`'s formulation).
