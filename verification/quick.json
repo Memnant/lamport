@@ -1,0 +1,59 @@
+{
+  "even": {
+    "Hal/ok": 3,
+    "compared": 3,
+    "digest": "bafb7bc6f22ec6f403095dfb0ac6dbea41045ce65b64cc01f8a65cfa40ef124c",
+    "four": 2,
+    "multi": 3,
+    "ok": 3,
+    "partition": 0,
+    "several_ties": 3,
+    "size": 3,
+    "ties_returned": 8,
+    "timed_plans": 0
+  },
+  "exact": {
+    "Engine/ok": 1,
+    "Hal/ok": 3,
+    "compared": 4,
+    "digest": "84e06f03850106c5975be6232d7c11f8ac907c76536193fcd74b4bb3c171bc91",
+    "four": 2,
+    "multi": 4,
+    "ok": 4,
+    "partition": 2,
+    "several_ties": 0,
+    "size": 4,
+    "ties_returned": 4,
+    "timed_plans": 0
+  },
+  "rebalanced": {
+    "Hal/ok": 3,
+    "compared": 3,
+    "digest": "ffd1ccf258478161e0ee713b9960a3c6d31439828cef86da7627482085734860",
+    "four": 2,
+    "multi": 3,
+    "ok": 3,
+    "partition": 0,
+    "several_ties": 3,
+    "size": 3,
+    "ties_returned": 8,
+    "timed_plans": 3
+  },
+  "ttft": {
+    "Engine/infeasible": 1,
+    "Engine/ok": 2,
+    "Hal/infeasible": 1,
+    "Hal/ok": 2,
+    "compared": 6,
+    "digest": "a435b971afe6b7617dc69d6506015155055cd007e4121b663707fbab2ecbb98d",
+    "four": 0,
+    "infeasible": 2,
+    "multi": 4,
+    "ok": 4,
+    "partition": 0,
+    "several_ties": 2,
+    "size": 6,
+    "ties_returned": 7,
+    "timed_plans": 11
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "ceiling": {
+    "already_infeasible": 1089,
+    "changed_winner": 30,
+    "incomplete_pairs": 6,
+    "newly_infeasible": 570,
+    "same_choice": 1634,
+    "ties_only": 35,
+    "unlimited_winner_exceeds_cap": 600
+  },
+  "incomplete": [
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 625,
+      "key": "matrix:stock:gemma-3-4b:corsair-4card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "rebalanced"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 1235,
+      "key": "matrix:stock:gpt-oss-120b:fractile-like:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "rebalanced"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 1841,
+      "key": "matrix:stock:llama-3.2-1b:corsair-4card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "rebalanced"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 2217,
+      "key": "matrix:stock:nemotron-3-nano-30b-a3b:corsair-1card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "rebalanced"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 2503,
+      "key": "matrix:stock:qwen3-0.6b-base:sn40l-8:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "rebalanced"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 3035,
+      "key": "matrix:stock:qwen3.5-397b-a17b:sn40l-8:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "rebalanced"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 625,
+      "key": "matrix:stock:gemma-3-4b:corsair-4card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "even"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 1841,
+      "key": "matrix:stock:llama-3.2-1b:corsair-4card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "even"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 2503,
+      "key": "matrix:stock:qwen3-0.6b-base:sn40l-8:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "even"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 3035,
+      "key": "matrix:stock:qwen3.5-397b-a17b:sn40l-8:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "even"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 7,
+      "key": "matrix:stock:qwen3-0.6b-base:sn40l-8:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "exact"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 11,
+      "key": "matrix:stock:llama-3.2-1b:corsair-4card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "exact"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 19,
+      "key": "matrix:stock:smollm3-3b:corsair-4card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "exact"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 625,
+      "key": "matrix:stock:gemma-3-4b:corsair-4card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "ttft"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 1235,
+      "key": "matrix:stock:gpt-oss-120b:fractile-like:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "ttft"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 1841,
+      "key": "matrix:stock:llama-3.2-1b:corsair-4card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "ttft"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 2217,
+      "key": "matrix:stock:nemotron-3-nano-30b-a3b:corsair-1card:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "ttft"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 2503,
+      "key": "matrix:stock:qwen3-0.6b-base:sn40l-8:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "ttft"
+    },
+    {
+      "error": "search_within: Solver(\"placement solver failed: ReachedSolutionLimit\")",
+      "id": 3035,
+      "key": "matrix:stock:qwen3.5-397b-a17b:sn40l-8:Engine",
+      "mode": "Engine",
+      "status": "solver_limit",
+      "suite": "ttft"
+    }
+  ],
+  "suites": {
+    "even": {
+      "Engine": {
+        "compared": 1678,
+        "digest": "d80c3e96fa0c7bc04060c4565c89b2b5164058a353bf8329cf8d2a8fc748cd78",
+        "four": 80,
+        "infeasible": 545,
+        "multi": 222,
+        "ok": 1133,
+        "partition": 0,
+        "several_ties": 72,
+        "size": 1682,
+        "solver_limit": 4,
+        "ties_returned": 401,
+        "timed_plans": 0
+      },
+      "Hal": {
+        "compared": 1682,
+        "digest": "afb6d5e4b3984ded25b65e90d7fc3c445feaae2119d9d06f26b90308e9afca52",
+        "four": 156,
+        "infeasible": 544,
+        "multi": 566,
+        "ok": 1138,
+        "partition": 0,
+        "several_ties": 198,
+        "size": 1682,
+        "ties_returned": 941,
+        "timed_plans": 0
+      }
+    },
+    "exact": {
+      "Engine": {
+        "compared": 22,
+        "digest": "e2f8d872d8dc175c99510064e447afcfeb8c2c1ac7818b9f47153467b0c2844b",
+        "four": 1,
+        "multi": 11,
+        "ok": 22,
+        "partition": 6,
+        "several_ties": 1,
+        "size": 25,
+        "solver_limit": 3,
+        "ties_returned": 11,
+        "timed_plans": 0
+      },
+      "Hal": {
+        "compared": 25,
+        "digest": "b0e052b6176b00d602e7b22579a6584cb6aed5a33a40cfe8375a233768df3d15",
+        "four": 1,
+        "multi": 20,
+        "ok": 25,
+        "partition": 8,
+        "several_ties": 6,
+        "size": 25,
+        "ties_returned": 22,
+        "timed_plans": 0
+      }
+    },
+    "rebalanced": {
+      "Engine": {
+        "compared": 1676,
+        "digest": "f760a3f84e778f3789e7ec4aacc013c5ff22d82a8f99fe38f27ed037602a52e3",
+        "four": 83,
+        "infeasible": 545,
+        "multi": 229,
+        "ok": 1131,
+        "partition": 62,
+        "several_ties": 73,
+        "size": 1682,
+        "solver_limit": 6,
+        "ties_returned": 404,
+        "timed_plans": 1131
+      },
+      "Hal": {
+        "compared": 1682,
+        "digest": "d946eef9f5d7532cb35d7e2f4dd6d4e367c46c2586d32cf5b59812666fcd47b6",
+        "four": 165,
+        "infeasible": 544,
+        "multi": 567,
+        "ok": 1138,
+        "partition": 160,
+        "several_ties": 204,
+        "size": 1682,
+        "ties_returned": 954,
+        "timed_plans": 1138
+      }
+    },
+    "ttft": {
+      "Engine": {
+        "compared": 1676,
+        "digest": "71386b5cefa0df89b0a5f380b203cfe7e7de9c172a15ec6e11d9f90bc7ce5c15",
+        "four": 48,
+        "infeasible": 829,
+        "multi": 139,
+        "ok": 847,
+        "partition": 37,
+        "several_ties": 55,
+        "size": 1682,
+        "solver_limit": 6,
+        "ties_returned": 313,
+        "timed_plans": 1160
+      },
+      "Hal": {
+        "compared": 1682,
+        "digest": "0723af32baab143d848cd350c2425c5d2abccead38423a5e1492f5a96a9b461a",
+        "four": 103,
+        "infeasible": 830,
+        "multi": 425,
+        "ok": 852,
+        "partition": 127,
+        "several_ties": 161,
+        "size": 1682,
+        "ties_returned": 793,
+        "timed_plans": 1645
+      }
+    }
+  }
+}

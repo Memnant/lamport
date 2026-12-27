@@ -1,0 +1,13 @@
+--- a/crates/lamport-core/src/cost/placement.rs
++++ b/crates/lamport-core/src/cost/placement.rs
+@@ -2328,0 +2329,5 @@
++    if mip && solved.status() == HighsModelStatus::ReachedSolutionLimit {
++        eprintln!("limit: eligible={:?}, gap={:e}, objective={:e}, bound={:?}, {} cols / {} rows, start={}",
++            solved.primal_solution_status(), solved.mip_gap(), solved.objective_value(),
++            solved.double_info_value(c"mip_dual_bound"), pb.num_cols(), pb.num_rows(), start.is_some());
++    }
+@@ -2374 +2379,3 @@
+-    solve_exact(&m.problem(canonical), true, start)
++    solve_exact(&m.problem(canonical), true, start).inspect_err(|_| {
++        eprintln!("phase canonical={canonical}, integer column count={}", m.int.iter().filter(|&&v| v).count());
++    })
