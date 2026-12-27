@@ -11,7 +11,8 @@ from pathlib import Path
 
 from lamport import bench
 from prefix import counters, phase
-from serve_local import HOST, LABEL, require, sample, server
+from serve_local import HOST, LABEL, gpu, require, sample, server
+from serve_local import launch as effective
 
 ROOT = Path(__file__).resolve().parent
 ORDER = ("DP", "PD", "DD", "PD", "DP")
@@ -36,7 +37,7 @@ def record(fp, value):
     print(pack(value), file=fp, flush=True)
 
 
-def stock(port, key, clients, prompt, out, count, seed):
+def stock(port, key, clients, prompt, out, count, seed, *, audit=None):
     requests, _ = bench.requests_from(
         clients + count, seed, prompt_tokens=prompt, output_tokens=out, max_model_len=4096
     )
@@ -51,6 +52,9 @@ def stock(port, key, clients, prompt, out, count, seed):
         timeout=180,
         api_key=key,
     )
+    if audit is not None:
+        clean = [{k: v for k, v in r.items() if k != "error"} for r in data["records"]]
+        audit.write_text(pack({"seed": seed, "before": before, "records": clean}), encoding="utf8")
     _, metrics = counters(port, before, count + clients)
     # Do not publish the ephemeral port. All timings and token counts are original.
     data["urls"] = ["http://127.0.0.1"]
@@ -82,7 +86,16 @@ def measure_one(folder, plan, block, position):
                     "args": launch["args"],
                 },
             )
-            main = stock(port, key, CLIENTS, PROMPT, OUTPUT, COUNT, 58000 + block)
+            main = stock(
+                port,
+                key,
+                CLIENTS,
+                PROMPT,
+                OUTPUT,
+                COUNT,
+                58000 + block,
+                audit=folder / "private" / "stock.json",
+            )
             record(fp, main)
             print("Stock complete", block, position, flush=True)
             for k in SQUARE[block]:
@@ -97,9 +110,31 @@ def measure_one(folder, plan, block, position):
                         out=OUTPUT,
                         shared=k * (PROMPT // 4),
                         seed=59000 + block * 4 + k,
+                        audit=folder / "private" / f"partial-{k}.json",
                     ),
                 )
                 print("Prefix complete", block, position, k, flush=True)
+
+
+def check_launch(plan):
+    d, de = effective(plan, "D", EAGER, AUTO_KV)
+    p, pe = effective(plan, "P", EAGER, AUTO_KV)
+    a = p["args"].copy()
+    i = a.index("--max-num-seqs")
+    require(a.pop(i + 1) == str(CLIENTS), "unexpected cap")
+    a.pop(i)
+    require(a == d["args"] and pe == de, "additional launch difference")
+    uncal = json.loads((ROOT / "uncalibrated.vllm.json").read_text(encoding="utf8"))
+    require(d["args"] == effective(uncal, "D", EAGER, AUTO_KV)[0]["args"], "training mismatch")
+
+
+def ready():
+    for _ in range(30):
+        g = gpu()
+        if g["temp_c"] < 65 and g["free_mib"] >= 8100 and g["util_pct"] < 35:
+            return
+        time.sleep(5)
+    raise RuntimeError("GPU not idle")
 
 
 def main():
@@ -121,12 +156,28 @@ def main():
     else:
         require(args.block is not None, "select a block")
         plan = json.loads((ROOT / "plan.vllm.json").read_text(encoding="utf8"))
+        check_launch(plan)
         for position in (0, 1):
             if position:
                 time.sleep(25)
+            ready()
             dest = folder / str(position)
             dest.mkdir()
-            measure_one(dest, plan, args.block, position)
+            try:
+                measure_one(dest, plan, args.block, position)
+            except Exception as exc:
+                trace = dest / "trials.jsonl"
+                if not trace.is_file() or len(trace.read_text(encoding="utf8").splitlines()) < 2:
+                    raise
+                (dest / "auxiliary_failure.txt").write_text(type(exc).__name__, encoding="utf8")
+                print(
+                    "Primary retained. Auxiliary or teardown failure",
+                    type(exc).__name__,
+                    flush=True,
+                )
+                guard = dest / "private" / "gpu.json"
+                if not guard.is_file() or json.loads(guard.read_text(encoding="utf8"))["abort"]:
+                    raise
     print("Capture complete", flush=True)
 
 

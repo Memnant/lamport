@@ -1,0 +1,313 @@
+{
+  "schema": "calib-public-v1",
+  "machine": "rtx5070ti-laptop-1",
+  "engine": "vllm",
+  "points": 12,
+  "dropped_infeasible": 0,
+  "sources": 12,
+  "estimates": {
+    "bw": {
+      "value": 0.8727663468187487,
+      "lo": 0.8300017271939281,
+      "hi": 0.9177343506435498,
+      "start": 1.0,
+      "identified": true
+    }
+  },
+  "errors": {
+    "in_sample": {
+      "median_abs": 0.03703449273433529,
+      "p90_abs": 0.08602475006939393,
+      "max_abs": 0.10590207621824232,
+      "bias": -0.005896727769010068
+    },
+    "uncalibrated": {
+      "median_abs": 0.10124510492727529,
+      "p90_abs": 0.13456224956336124,
+      "max_abs": 0.1791106110796441,
+      "bias": -0.10124510492727529
+    },
+    "points": [
+      {
+        "id": "laptop-5070ti-31200",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L1",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.004084609519843128,
+        "predicted": 0.003918349322499431,
+        "uncalibrated": 0.0035531101270735283,
+        "error": -0.04070406155986306,
+        "error_uncalibrated": -0.1301224487157373
+      },
+      {
+        "id": "laptop-5070ti-31201",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L2",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.008549304635803062,
+        "predicted": 0.009098585821833649,
+        "uncalibrated": 0.008494372747074413,
+        "error": 0.06424863885774856,
+        "error_uncalibrated": -0.006425304872001325
+      },
+      {
+        "id": "laptop-5070ti-31202",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L3",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.00391227683002562,
+        "predicted": 0.0035662601259084372,
+        "uncalibrated": 0.0032115465362869988,
+        "error": -0.0884438190727207,
+        "error_uncalibrated": -0.1791106110796441
+      },
+      {
+        "id": "laptop-5070ti-31203",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L4",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.005793176840831269,
+        "predicted": 0.006107580220933728,
+        "uncalibrated": 0.005641293278344851,
+        "error": 0.054271324480635874,
+        "error_uncalibrated": -0.026217663755043197
+      },
+      {
+        "id": "laptop-5070ti-31204",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L5",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.004385686758819993,
+        "predicted": 0.004262710088698766,
+        "uncalibrated": 0.0038883739008901286,
+        "error": -0.028040459085207248,
+        "error_uncalibrated": -0.11339452297401886
+      },
+      {
+        "id": "laptop-5070ti-31205",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L6",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.006312000485449154,
+        "predicted": 0.006980454441948773,
+        "uncalibrated": 0.006456769030658614,
+        "error": 0.10590207621824232,
+        "error_uncalibrated": 0.02293544582944662
+      },
+      {
+        "id": "laptop-5070ti-31206",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L7",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.0034533342063479636,
+        "predicted": 0.003387317366216067,
+        "uncalibrated": 0.00303840230953001,
+        "error": -0.01911684076523601,
+        "error_uncalibrated": -0.12015399379973724
+      },
+      {
+        "id": "laptop-5070ti-31207",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L8",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.003842150932539293,
+        "predicted": 0.0037139578590289655,
+        "uncalibrated": 0.0033234831391653974,
+        "error": -0.03336492390880752,
+        "error_uncalibrated": -0.13499412242795628
+      },
+      {
+        "id": "laptop-5070ti-31208",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L9",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.004782230030426435,
+        "predicted": 0.005089503273667772,
+        "uncalibrated": 0.004660885591896167,
+        "error": 0.06425312903945302,
+        "error_uncalibrated": -0.025374027965661905
+      },
+      {
+        "id": "laptop-5070ti-31209",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L10",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.003626303246032419,
+        "predicted": 0.0035179735633412285,
+        "uncalibrated": 0.0031524346413841662,
+        "error": -0.02987331046009878,
+        "error_uncalibrated": -0.13067539378200588
+      },
+      {
+        "id": "laptop-5070ti-31210",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L11",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.004018311065478474,
+        "predicted": 0.004047738705373757,
+        "uncalibrated": 0.0036602968810000285,
+        "error": 0.007323385227215873,
+        "error_uncalibrated": -0.08909568688053171
+      },
+      {
+        "id": "laptop-5070ti-31211",
+        "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L12",
+        "model": "qwen3-0.6b-base",
+        "metric": "tpot",
+        "published": 0.0046796843154745015,
+        "predicted": 0.004814696655081232,
+        "uncalibrated": 0.004378162478579071,
+        "error": 0.028850736610646965,
+        "error_uncalibrated": -0.06443208912583609
+      }
+    ],
+    "held_out": {
+      "median_abs": 0.0409808413392278,
+      "p90_abs": 0.09486723394739395,
+      "max_abs": 0.11261140946179582,
+      "bias": -0.006656341203584049,
+      "uncalibrated": {
+        "median_abs": 0.10124510492727529,
+        "p90_abs": 0.13456224956336124,
+        "max_abs": 0.1791106110796441,
+        "bias": -0.10124510492727529
+      },
+      "points": [
+        {
+          "id": "laptop-5070ti-31200",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L1",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.004084609519843128,
+          "predicted": 0.0039028187846803083,
+          "uncalibrated": 0.0035531101270735283,
+          "error": -0.04450627025170362,
+          "error_uncalibrated": -0.1301224487157373
+        },
+        {
+          "id": "laptop-5070ti-31209",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L10",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.003626303246032419,
+          "predicted": 0.0035050116726859266,
+          "uncalibrated": 0.0031524346413841662,
+          "error": -0.03344771937625424,
+          "error_uncalibrated": -0.13067539378200588
+        },
+        {
+          "id": "laptop-5070ti-31210",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L11",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.004018311065478474,
+          "predicted": 0.004050710968226196,
+          "uncalibrated": 0.0036602968810000285,
+          "error": 0.008063064859779256,
+          "error_uncalibrated": -0.08909568688053171
+        },
+        {
+          "id": "laptop-5070ti-31211",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L12",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.0046796843154745015,
+          "predicted": 0.00482701085814488,
+          "uncalibrated": 0.004378162478579071,
+          "error": 0.031482154081036606,
+          "error_uncalibrated": -0.06443208912583609
+        },
+        {
+          "id": "laptop-5070ti-31201",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L2",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.008549304635803062,
+          "predicted": 0.009124914863588695,
+          "uncalibrated": 0.008494372747074413,
+          "error": 0.06732830941303392,
+          "error_uncalibrated": -0.006425304872001325
+        },
+        {
+          "id": "laptop-5070ti-31202",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L3",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.00391227683002562,
+          "predicted": 0.003530037478265878,
+          "uncalibrated": 0.0032115465362869988,
+          "error": -0.0977025318929794,
+          "error_uncalibrated": -0.1791106110796441
+        },
+        {
+          "id": "laptop-5070ti-31203",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L4",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.005793176840831269,
+          "predicted": 0.006127688775872199,
+          "uncalibrated": 0.005641293278344851,
+          "error": 0.057742400108216074,
+          "error_uncalibrated": -0.026217663755043197
+        },
+        {
+          "id": "laptop-5070ti-31204",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L5",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.004385686758819993,
+          "predicted": 0.004252541734716134,
+          "uncalibrated": 0.0038883739008901286,
+          "error": -0.03035899083218674,
+          "error_uncalibrated": -0.11339452297401886
+        },
+        {
+          "id": "laptop-5070ti-31205",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L6",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.006312000485449154,
+          "predicted": 0.007022803756639122,
+          "uncalibrated": 0.006456769030658614,
+          "error": 0.11261140946179582,
+          "error_uncalibrated": 0.02293544582944662
+        },
+        {
+          "id": "laptop-5070ti-31206",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L7",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.0034533342063479636,
+          "predicted": 0.0033795166071247653,
+          "uncalibrated": 0.00303840230953001,
+          "error": -0.021375747266947354,
+          "error_uncalibrated": -0.12015399379973724
+        },
+        {
+          "id": "laptop-5070ti-31207",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L8",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.003842150932539293,
+          "predicted": 0.003698241584755204,
+          "uncalibrated": 0.0033234831391653974,
+          "error": -0.03745541242675199,
+          "error_uncalibrated": -0.13499412242795628
+        },
+        {
+          "id": "laptop-5070ti-31208",
+          "source": "https://github.com/Memnant/lamport/blob/2b49160d6d2628a94bd63e90530626569206a159/experiments/rtx5070ti_prefix/training.jsonl#L9",
+          "model": "qwen3-0.6b-base",
+          "metric": "tpot",
+          "published": 0.004782230030426435,
+          "predicted": 0.005113875542687886,
+          "uncalibrated": 0.004660885591896167,
+          "error": 0.06934955243712482,
+          "error_uncalibrated": -0.025374027965661905
+        }
+      ]
+    }
+  },
+  "output": "calibrations/public/rtx5070ti-laptop-1.vllm.calib.yaml",
+  "data_sha256": "40c9a917bd7fae53b588ce015e8284dcbf38b85968a5903db0908d52120abd2d"
+}

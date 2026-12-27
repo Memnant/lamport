@@ -1,0 +1,19 @@
+# Public calibration (lamport calibrate public): fitted to published measurements,
+# not to this deployment. See docs/design/public-calibration.md.
+{
+  "schema": "calib-v1",
+  "machine": "rtx5070ti-laptop-1",
+  "data_sha256": "40c9a917bd7fae53b588ce015e8284dcbf38b85968a5903db0908d52120abd2d",
+  "environment": "public calibration: vllm (0.11.2); 12 points from 12 sources",
+  "tier_read_bytes_per_s": {
+    "gddr": {
+      "value": 449425724091.372,
+      "lo": 427404343213.85236,
+      "hi": 472581724266.64215,
+      "n": 12
+    }
+  },
+  "efficiency": {},
+  "alpha_s": {},
+  "beta_bytes_per_s": {}
+}

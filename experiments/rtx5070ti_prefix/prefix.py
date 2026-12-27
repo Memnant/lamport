@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import math
 import random
 import threading
 import time
@@ -83,25 +84,52 @@ def request(port, key, prompt, out, t0):
         conn.close()
 
 
+CHECKS = {
+    "request_success_total",
+    "prompt_tokens_total",
+    "generation_tokens_total",
+    "prefix_cache_queries_total",
+    "prefix_cache_hits_total",
+    "num_preemptions_total",
+}
+DURATIONS = (
+    "time_to_first_token_seconds",
+    "request_queue_time_seconds",
+    "request_prefill_time_seconds",
+)
+CHECKS.update(k + suffix for k in DURATIONS for suffix in ("_sum", "_count"))
+
+
 def counters(port, before, expected, *, wait=15):
+    """Read two stable snapshots, including histogram counts, after the clients drain."""
+    require(before.keys() >= CHECKS, "missing initial counter")
+    previous = None
     end = time.monotonic() + wait
     while True:
         now = sample(port)
-        change = {k: v - before.get(k, 0.0) for k, v in now.items()}
+        require(now.keys() >= CHECKS, "missing final counter")
+        change = {k: now[k] - before[k] for k in sorted(CHECKS)}
+        require(all(math.isfinite(v) and v >= 0 for v in change.values()), "counter reset")
         n = change.get("request_success_total", 0)
-        if n == expected:
+        if (
+            n == expected
+            and change == previous
+            and all(change[k + "_count"] == n for k in DURATIONS)
+        ):
             return now, change
+        previous = change
         require(n <= expected, "unexpected additional requests")
         require(time.monotonic() < end, f"only {n} requests accounted for")
         time.sleep(0.2)
 
 
-def phase(port, key, *, seed, clients, count, prompt, out, shared):
+def phase(port, key, *, seed, clients, count, prompt, out, shared, audit=None):
     """Prime, drain, then use independent closed-loop clients. No warm-ups in the deltas."""
     prompts, sha = payloads(seed, count, prompt, shared)
     before = sample(port)
     _, prime_cache = request(port, key, prompts[0], 4, time.perf_counter())
-    before, _ = counters(port, before, 1)
+    before, prime = counters(port, before, 1)
+    require(prime["generation_tokens_total"] == 4, "wrong prime count")
     records = [None] * count
     indices = iter(range(count))
     lock = threading.Lock()
@@ -115,13 +143,24 @@ def phase(port, key, *, seed, clients, count, prompt, out, shared):
                 return
             records[i] = request(port, key, prompts[i + 1], out, start)
 
-    with ThreadPoolExecutor(max_workers=clients) as pool:
-        futures = [pool.submit(client) for _ in range(clients)]
-        for f in futures:
-            f.result()
-    _, delta = counters(port, before, count)
-    rows, cached = zip(*records, strict=True)
-    require(delta.get("generation_tokens_total") == count * out, "completion count mismatch")
+    try:
+        with ThreadPoolExecutor(max_workers=clients) as pool:
+            futures = [pool.submit(client) for _ in range(clients)]
+            for f in futures:
+                f.result()
+        _, delta = counters(port, before, count)
+        rows, cached = zip(*records, strict=True)
+        require(delta.get("generation_tokens_total") == count * out, "completion count mismatch")
+    except Exception as exc:
+        if audit is not None:
+            partial = [None if r is None else [asdict(r[0]), r[1]] for r in records]
+            audit.write_text(
+                json.dumps(
+                    {"seed": seed, "before": before, "error": type(exc).__name__, "slots": partial}
+                ),
+                encoding="utf8",
+            )
+        raise
     return {
         "seed": seed,
         "clients": clients,
