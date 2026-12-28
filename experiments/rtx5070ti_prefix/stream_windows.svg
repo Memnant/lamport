@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="508" viewBox="0 0 1050 508" role="img" aria-labelledby="title desc">
+<title id="title">The default catches up in per-stream speed</title>
+<desc id="desc">Four paired trials. At 50% and 75% sharing the capped plan has about 52% as many streams after first text as the default. The speed ratio drops in all four pairs, so the throughput ratio falls too.</desc>
+<rect width="1050" height="508" rx="12" fill="#f9faf8"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#172b37">
+<text x="36" y="38" font-size="14" fill="#007064" font-weight="700" text-anchor="start">16 CLIENTS     /     CAPPED PLAN DIVIDED BY DEFAULT</text>
+<text x="36" y="78" font-size="26" fill="#172b37" font-weight="700" text-anchor="start">The stream count ratio holds steady as the speed advantage shrinks</text>
+<text x="36" y="110" font-size="17" fill="#526674" font-weight="400" text-anchor="start">Each line follows two launches. Open circles mark 50% shared input. Filled circles mark 75%.</text>
+<text x="192" y="161" font-size="20" fill="#007064" font-weight="700" text-anchor="middle">Streams after first text</text>
+<text x="192" y="186" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">Mean number in flight</text>
+<path d="M83,207 L301,207" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="78" y="212" font-size="14" fill="#526674" font-weight="400" text-anchor="end">0.7</text>
+<path d="M83,280 L301,280" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="78" y="285" font-size="14" fill="#526674" font-weight="400" text-anchor="end">0.5</text>
+<path d="M83,353 L301,353" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="78" y="358" font-size="14" fill="#526674" font-weight="400" text-anchor="end">0.3</text>
+<text x="110" y="385" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">50%</text>
+<text x="110" y="410" font-size="18" fill="#007064" font-weight="700" text-anchor="middle">0.523–0.525</text>
+<text x="274" y="385" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">75%</text>
+<text x="274" y="410" font-size="18" fill="#007064" font-weight="700" text-anchor="middle">0.521–0.525</text>
+<path d="M110,271.45 L274,271.76" fill="none" stroke="#007064" stroke-width="2"/>
+<circle cx="110" cy="271.45" r="4.3" fill="white" stroke="#007064" stroke-width="2"/>
+<circle cx="274" cy="271.76" r="4.3" fill="#007064" stroke="#007064" stroke-width="2"/>
+<path d="M110,270.98 L274,270.73" fill="none" stroke="#007064" stroke-width="2"/>
+<circle cx="110" cy="270.98" r="4.3" fill="white" stroke="#007064" stroke-width="2"/>
+<circle cx="274" cy="270.73" r="4.3" fill="#007064" stroke="#007064" stroke-width="2"/>
+<path d="M110,270.9 L274,272.29" fill="none" stroke="#007064" stroke-width="2"/>
+<circle cx="110" cy="270.9" r="4.3" fill="white" stroke="#007064" stroke-width="2"/>
+<circle cx="274" cy="272.29" r="4.3" fill="#007064" stroke="#007064" stroke-width="2"/>
+<path d="M110,271.1 L274,271.88" fill="none" stroke="#007064" stroke-width="2"/>
+<circle cx="110" cy="271.1" r="4.3" fill="white" stroke="#007064" stroke-width="2"/>
+<circle cx="274" cy="271.88" r="4.3" fill="#007064" stroke="#007064" stroke-width="2"/>
+<text x="358" y="291" font-size="30" fill="#526674" font-weight="400" text-anchor="middle">×</text>
+<text x="524" y="161" font-size="20" fill="#3358a1" font-weight="700" text-anchor="middle">Speed per stream</text>
+<text x="524" y="186" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">Inverse mean TPOT</text>
+<path d="M415,207 L633,207" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="410" y="212" font-size="14" fill="#526674" font-weight="400" text-anchor="end">1.6</text>
+<path d="M415,280 L633,280" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="410" y="285" font-size="14" fill="#526674" font-weight="400" text-anchor="end">1.4</text>
+<path d="M415,353 L633,353" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="410" y="358" font-size="14" fill="#526674" font-weight="400" text-anchor="end">1.2</text>
+<text x="442" y="385" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">50%</text>
+<text x="442" y="410" font-size="18" fill="#3358a1" font-weight="700" text-anchor="middle">1.393–1.487</text>
+<text x="606" y="385" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">75%</text>
+<text x="606" y="410" font-size="18" fill="#3358a1" font-weight="700" text-anchor="middle">1.257–1.315</text>
+<path d="M442,248.3 L606,326.25" fill="none" stroke="#3358a1" stroke-width="2"/>
+<circle cx="442" cy="248.3" r="4.3" fill="white" stroke="#3358a1" stroke-width="2"/>
+<circle cx="606" cy="326.25" r="4.3" fill="#3358a1" stroke="#3358a1" stroke-width="2"/>
+<path d="M442,282.74 L606,332.21" fill="none" stroke="#3358a1" stroke-width="2"/>
+<circle cx="442" cy="282.74" r="4.3" fill="white" stroke="#3358a1" stroke-width="2"/>
+<circle cx="606" cy="332.21" r="4.3" fill="#3358a1" stroke="#3358a1" stroke-width="2"/>
+<path d="M442,263.93 L606,311.19" fill="none" stroke="#3358a1" stroke-width="2"/>
+<circle cx="442" cy="263.93" r="4.3" fill="white" stroke="#3358a1" stroke-width="2"/>
+<circle cx="606" cy="311.19" r="4.3" fill="#3358a1" stroke="#3358a1" stroke-width="2"/>
+<path d="M442,255.54 L606,322.69" fill="none" stroke="#3358a1" stroke-width="2"/>
+<circle cx="442" cy="255.54" r="4.3" fill="white" stroke="#3358a1" stroke-width="2"/>
+<circle cx="606" cy="322.69" r="4.3" fill="#3358a1" stroke="#3358a1" stroke-width="2"/>
+<text x="690" y="291" font-size="30" fill="#526674" font-weight="400" text-anchor="middle">=</text>
+<text x="856" y="161" font-size="20" fill="#ae4319" font-weight="700" text-anchor="middle">Output rate</text>
+<text x="856" y="186" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">Tokens per second</text>
+<path d="M747,207 L965,207" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="742" y="212" font-size="14" fill="#526674" font-weight="400" text-anchor="end">0.9</text>
+<path d="M747,280 L965,280" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="742" y="285" font-size="14" fill="#526674" font-weight="400" text-anchor="end">0.7</text>
+<path d="M747,353 L965,353" fill="none" stroke="#d7deda" stroke-width="1"/>
+<text x="742" y="358" font-size="14" fill="#526674" font-weight="400" text-anchor="end">0.5</text>
+<text x="774" y="385" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">50%</text>
+<text x="774" y="410" font-size="18" fill="#ae4319" font-weight="700" text-anchor="middle">0.731–0.778</text>
+<text x="938" y="385" font-size="16" fill="#526674" font-weight="400" text-anchor="middle">75%</text>
+<text x="938" y="410" font-size="18" fill="#ae4319" font-weight="700" text-anchor="middle">0.660–0.685</text>
+<path d="M774,251.43 L938,292.64" fill="none" stroke="#ae4319" stroke-width="2"/>
+<circle cx="774" cy="251.43" r="4.3" fill="white" stroke="#ae4319" stroke-width="2"/>
+<circle cx="938" cy="292.64" r="4.3" fill="#ae4319" stroke="#ae4319" stroke-width="2"/>
+<path d="M774,268.81 L938,294.45" fill="none" stroke="#ae4319" stroke-width="2"/>
+<circle cx="774" cy="268.81" r="4.3" fill="white" stroke="#ae4319" stroke-width="2"/>
+<circle cx="938" cy="294.45" r="4.3" fill="#ae4319" stroke="#ae4319" stroke-width="2"/>
+<path d="M774,258.82 L938,285.47" fill="none" stroke="#ae4319" stroke-width="2"/>
+<circle cx="774" cy="258.82" r="4.3" fill="white" stroke="#ae4319" stroke-width="2"/>
+<circle cx="938" cy="285.47" r="4.3" fill="#ae4319" stroke="#ae4319" stroke-width="2"/>
+<path d="M774,254.72 L938,290.93" fill="none" stroke="#ae4319" stroke-width="2"/>
+<circle cx="774" cy="254.72" r="4.3" fill="white" stroke="#ae4319" stroke-width="2"/>
+<circle cx="938" cy="290.93" r="4.3" fill="#ae4319" stroke="#ae4319" stroke-width="2"/>
+<path d="M36,435 L1014,435" fill="none" stroke="#d1dbd7" stroke-width="1"/>
+<text x="36" y="463" font-size="16" fill="#172b37" font-weight="400" text-anchor="start">Within a pair, the first two ratios multiply to the third. Numbers below each panel span the four pairs.</text>
+<text x="36" y="487" font-size="15" fill="#526674" font-weight="400" text-anchor="start">The paired lines nearly coincide on the left. Rates use whole phases. The stream counts come from HTTP timestamps.</text>
+</g></svg>
