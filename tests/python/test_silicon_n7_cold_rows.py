@@ -26,7 +26,7 @@ L = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(L)
 REQ = json.dumps(dict(weight_format="fp8", kv_format="fp8", compute_format="bf16"))
 STATE = json.dumps({"contexts": [4096.0] * 32})
-PEAK = 54 * 32 * 64 * 2 * 1.05e9
+PEAK = 51 * 32 * 64 * 2 * 1.05e9
 
 
 def test_inventory() -> None:
@@ -66,11 +66,20 @@ def test_bank_and_via_footprints() -> None:
         assert len(set(sides[:28])) == len(set(sides[28:])) == 1
         assert sides[0] != sides[-1]
     assert banks == set(product(range(3), range(86), range(12)))
-    assert 124 * 273 >= 36e6 * 2.5 / 2048 / 1.30
-    assert L.SIDE >= 86 * 124 and L.SIDE >= 19 * 93 * 6
-    assert L.SIDE >= 3 * (12 * 273 + 45 * 6)
+    assert 121.25 * 279 >= 36e6 * 2.5 / 2048 / 1.30
+    assert L.side_um() == L.SIDE and L.SIDE % 4 == 0
+    assert L.SIDE >= 86 * 121.25 and L.SIDE >= 19 * 130 * 4
+    assert L.SIDE == 3 * (12 * 279 + 34 * 4)
+    # One clear perimeter inside each 130 x 34 field. The 288 groups
+    # are 7 x 2. Each has six signal sites and eight power/return sites.
+    sites = {
+        (1 + 7 * x + dx, 1 + 2 * y + dy)
+        for x, y, dx, dy in product(range(18), range(16), range(7), range(2))
+    }
     signals = 1024 + 128
-    assert 93 * 45 >= 4096 >= 2 * signals + (signals // 4) * 6 == 4032
+    assert len(sites) == 2 * signals + (signals // 4) * 6 == 4032
+    assert all(1 <= x <= 128 and 1 <= y <= 32 for x, y in sites)
+    assert 128 * 32 - len(sites) == 64
     assert 13 * 4096 / (13 * 64 + 100) > 56  # even the smaller group, at full occupancy
 
 
@@ -115,42 +124,91 @@ def test_timing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "layout", L)
     t = runpy.run_path(str(EXP / "timing.py"))
     timing = t["Timing"]
-    # First 54 panels, one transfer each. No contention. Wait 164 ns,
+    # First 51 panels, one transfer each. No contention. Wait 164 ns,
     # stream 64 cycles and drain the router and panels.
     # Cover all starting ports and all tile widths. Each band issues
     # consecutive columns after a cyclic shift, with at most one handoff.
-    for start, width in product(range(57), range(1, 55)):
+    for start, width in product(range(57), range(1, 52)):
         dest = [t["panel"](start, width, i) for i in range(width)]
         assert sorted(dest) == list(range(width))
         assert sum(k % 3 != (start + i) % 3 for i, k in enumerate(dest)) <= 1
         assert all(pos // 3 == i // 3 for i, pos in enumerate(dest))
     fast = timing()
-    assert fast.projection(0, 1, 54, False) == (math.ceil(164 * 1.05) + 64 + 7 + 31 + 63) * 20
-    assert 9.54 < fast.ms() < 10 < timing(slots=2).ms()
+    assert fast.projection(0, 1, 51, False) == (math.ceil(164 * 1.05) + 64 + 6 + 7 + 31 + 63) * 20
+    assert fast.ms() == pytest.approx(9.98730, abs=0.00001)
+    assert timing(reread=True).ms() > 10
+    assert timing(stream_head=False).ms() > 10
+
+
+def test_tail_windows_and_streaming_head(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "layout", L)
+    t = runpy.run_path(str(EXP / "timing.py"))
+    # One request per page for each group of 16 positions. Both final
+    # windows hold 8 such groups. Exactly one write per head and request.
+    assert t["WINDOW"] % L.BATCH == 0
+    assert (L.KV // 2) % t["WINDOW"] == 0 and t["WINDOW"] == 8 * L.BATCH
+    scales = set(range(L.COLD, L.COLD + L.SCALES))
+    assert len({L.locate(p).channel for p in scales}) == L.SCALES
+    for page in range(L.COLD + L.SCALES, L.END, 2):
+        assert L.locate(page).channel != L.locate(page + 1).channel
+    columns = L.HEAD[1]
+    tiles = math.ceil(columns / L.PANELS)
+    widths = [(columns + i) // tiles for i in range(tiles)]
+    assert widths == [50] * 9 + [51] and sum(widths) * 64 * 4 == 128256
+    sent = 0
+    for width in widths:
+        size = width * L.PAGE
+        assert t["gather_time"](size) < 128 * t["STEP"]
+        received = [{rank} for rank in range(4)]
+        sources = list(range(4))
+        for _ in range(3):
+            sources = sources[-1:] + sources[:-1]
+            for rank, source in enumerate(sources):
+                assert source not in received[rank]
+                received[rank].add(source)
+            sent += size
+        assert all(parts == set(range(4)) for parts in received)
+    assert sent == 3 * 32 * 32064 * 2
 
 
 def test_scratch() -> None:
-    usable = 8 * (2**20) * 19 // 20
+    usable = L.SRAM * 19 // 20
     common = 2 * 32 * 8192 * 2 + L.META * L.PAGE
-    fifo = 57 * 4 * 4096
+    fifo = 57 * 4 * L.PAGE
     shift = 7 * 57 * 64
-    accumulators = 2 * 54 * 32 * 64 * 4
-    logits = 32 * 32064 * 2
-    mlp = 2 * 32 * 7168 * 2
-    projection = common + fifo + shift + accumulators + max(mlp, 2 * logits)
-    # Two 2 MiB KV chunks, query and result, two FP32 score blocks,
-    # streaming softmax state for one head group, and both tail updates.
+    accumulators = 2 * 51 * 32 * 64 * 4
+    gate_up = 2 * 32 * 7168 * 2
+    # Do not keep gate and up after activation. Reserve two chunks
+    # of the hidden vector for in-place all-reduce after O or down.
+    down_ring = gate_up // 2 + 2 * 32 * 8192 * 2 // 4
+    # Two local plus two forwarding stripes. No full gather buffer.
+    logits = 4 * 51 * L.PAGE
+    projection = common + fifo + shift + accumulators + max(gate_up, down_ring, logits)
+    # Two 1 MiB streams, Q and output, two FP32 score windows,
+    # streaming softmax state and both sets of 32 last pages.
     attention = (
         common
-        + 2 * 512 * 4096
+        - 32 * 8192 * 2  # keep residual, drop normalized input after QKV
+        + 2 * 256 * 4096
         + 2 * 32 * 2048 * 2
-        + 2 * 32 * 8 * 256 * 4
+        + 2 * 32 * 8 * 128 * 4
         + 32 * 8 * 130 * 4
         + 2 * 32 * 4096
     )
-    assert max(projection, attention) < usable < 4 * logits
-    # Bandwidth envelope only. No promise that arbitrary bank conflicts resolve.
-    assert 57 * 64 + max(4000, 54 * 64 * 1.05) < 8000 < 128 * 64 * 1.05
+    # One FP32 tile and a BF16 drain plus systolic skew delays fit
+    # within the same two-tile allowance, with activations broadcast.
+    skew = 51 * sum(range(64)) + 2 * sum(range(32))
+    assert 51 * 32 * 64 * (4 + 2) + skew <= accumulators
+    # During attention a local data path is needed. A full online
+    # state read/update through shared SRAM on each window won't fit.
+    state = 32 * 8 * 130 * 4
+    assert 32 * 2048 * 2 + 32 * 8 * 128 * 4 + state < accumulators // 2
+    assert 57 * 64 + 4000 * (1 + 2 * state / (256 * L.PAGE)) > 8000
+    assert (projection, attention, usable) == (3929024, 3708928, 3984588)
+    assert max(projection, attention) < usable < 4 * 32 * 32064 * 2
+    # Ingress plus KV or dense weights. Add two full ring streams
+    # for simultaneous send and receive during the vocabulary pass.
+    assert 57 * 64 + max(4000, 51 * 64 * 1.05 + 2 * 163.8) < 8000 < 128 * 64 * 1.05
     assert 57 * 64 + 51 * 64 * 1.05 > 6000
 
 
@@ -164,24 +222,26 @@ def test_price_and_power() -> None:
     assert book.area_mm2(m) == pytest.approx(
         dict(
             fixed=2 * (800 / 16 - 45.43),
-            sram=8 * 2**20 * 0.274 / 1e6,
+            sram=4 * 2**20 * 0.274 / 1e6,
             compute=PEAK * 318.84 / 1e15,
             memory_interface=2 * 10.04,
-            links=13 * 0.63,
+            links=14 * 0.63,
         )
     )
-    area = sum(book.area_mm2(m).values())
-    assert (L.side_um() / 1000) ** 2 < area < (10.668) ** 2
-    assert priced_bytes == pytest.approx(installed * area / (L.side_um() / 1000) ** 2)
+    logic = sum(book.area_mm2(m).values())
+    area = (L.SIDE / 1000) ** 2
+    assert logic == pytest.approx(L.LOGIC)
+    assert (L.side_um(guard=0) / 1000) ** 2 < logic < area
+    assert priced_bytes == pytest.approx(installed)
     assert book.breakdown(m)["area_mm2"] == pytest.approx(area)
     assert book.power_w(m) == pytest.approx(
-        15.65 + PEAK * 0.204e-12 + 8e-3 * (8000 * 0.219 + 3192 * 0.77 + 163.2 * 6.88)
+        15.03 + PEAK * 0.204e-12 + 8e-3 * (8000 * 0.219 + 3192 * 0.77 + 175.8 * 6.87)
     )
     sites, dollars = L.cost(area)
-    assert sites == book.bonded_sites(area) == 500
-    assert book.bonded_sites(10.668**2) == 499
+    assert sites == book.bonded_sites(area) == 521
+    assert book.bonded_sites(logic) == 522
     assert book.cost(m) == pytest.approx(dollars)
-    for alt in (L.side_um(1.25), L.side_um(vias=6912)):
+    for alt in (L.side_um(1.25), L.side_um(dual=True), L.side_um(pitch=6), L.side_um(guard=2)):
         assert L.cost((alt / 1000) ** 2)[1] > dollars
 
 
@@ -201,11 +261,11 @@ def test_machine_and_all_grid_points() -> None:
     for key, value in {
         "level.node.devices": 1,
         "level.card.devices": 4,
-        "tier.sram.capacity_bytes": 8 * 2**20,
+        "tier.sram.capacity_bytes": 4 * 2**20,
         "tier.sram.read_bytes_per_s": 8e12,
         "tier.stacked_dram.capacity_bytes": L.PAIRS * 2 * 2048 * 1280 * 3,
         "tier.stacked_dram.read_bytes_per_s": 57 * 56e9,
-        "level.card.bytes_per_s": 12 * 12.6e9,
+        "level.card.bytes_per_s": 13 * 12.6e9,
         "level.node.bytes_per_s": 12e9,
         "peak.bf16": PEAK,
     }.items():
@@ -220,7 +280,7 @@ def test_machine_and_all_grid_points() -> None:
     book = load_silicon(PRICES)
     assert grid["prices_sha256"] == book.sha256
     assert grid["params"] == ["level.card.devices", "peak.bf16"]
-    assert grid["grids"] == [[2, 4, 8], [3 * j * 64 * 64 * 2 * 1.05e9 for j in range(7, 12)]]
+    assert grid["grids"] == [[2, 4, 8], [3 * j * 32 * 64 * 2 * 1.05e9 for j in range(15, 20)]]
     (target,) = grid["results"]
     choices = []
     for devices, peak in product(*grid["grids"]):
@@ -246,8 +306,8 @@ def test_stack_only_and_derating() -> None:
     assert step["feasible"] and step["realisable_engine"]
     assert step["capacity_used"] == {"stacked_dram": 23008116736, "sram": 0, "host": 0}
     assert step["tpot"] == pytest.approx(best["step"]["tpot"])
-    for rate in (0.95, 0.94):
+    for rate in (0.995, 0.99):
         trial = sizing.vary(m, "tier.stacked_dram.read_bytes_per_s", 3192e9 * rate)
-        trial = sizing.vary(trial, "level.card.bytes_per_s", 151.2e9 * rate)
+        trial = sizing.vary(trial, "level.card.bytes_per_s", 163.8e9 * rate)
         trial = sizing.vary(trial, "peak.bf16", PEAK * rate)
-        assert (_best(trial)["step"]["tpot"] <= 0.010) == (rate == 0.95)
+        assert (_best(trial)["step"]["tpot"] <= 0.010) == (rate == 0.995)

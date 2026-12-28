@@ -1,9 +1,11 @@
-# Nine extra bank pairs keep a vocabulary table on the card
+# Keep the vocabulary on card and stream the result
 
-**Challenge 8 · $427.21 per four-device card · 9.54094 ms/token.**
-On this grid the binding area changes from memory to logic. Three more
-pairs per band suffice to cross that boundary. Putting the *wrong* pages
-on those pairs can almost quadruple the largest KV read on one port.
+**Challenge 8 · $409.32 per four-device card · 9.91555 ms/token.**
+The [first design](https://github.com/Memnant/lamport/tree/555cc158a211dc02cbc5fae04abeff4ec0a7c6de/experiments/cold_rows)
+cost $427.21. Shrinking just the logic would save two cents. Shrinking
+just the memory would save nothing. The revision changes both and keeps
+the original bank assignment. In a separate queue replay the new design
+has **13 µs** to spare. Reading the last KV pages twice would use it up.
 
 [Machine](machine.yaml) · [Silicon inputs](../../silicon/n7-cold-rows.yaml) ·
 [Sizing](sizing.json) · [Mapping](layout.py) · [Queue replay](timing.py) ·
@@ -25,7 +27,7 @@ lamport size --model models/llama-3.1-70b --machine "$e/machine.yaml" \
   --prices "$s" --tpot-target-ms 10 --concurrency 32 --context 4096 \
   --weights fp8 --kv fp8 --compute bf16 --mode engine --jobs 2 \
   --vary level.card.devices=2,4,8 \
-  --vary peak.bf16=180.6336e12,206.4384e12,232.2432e12,258.048e12,283.8528e12 \
+  --vary peak.bf16=193.536e12,206.4384e12,219.3408e12,232.2432e12,245.1456e12 \
   -o "$e/sizing.json"
 python experiments/hackathon/score.py chip "$e/sizing.json" "$s"
 python "$e/layout.py" --all
@@ -33,15 +35,21 @@ python "$e/timing.py"
 pytest -q tests/python/test_silicon_n7_cold_rows.py
 ```
 
-The search planned nine of fifteen points. The tests also run the six
-it pruned. Each band has 7–11 arrays of 64² MACs. Nine give
-`3 × 9 × 64² × 2 × 1.05 GHz = 232.2432 TFLOP/s` per rank, using the
-[TPUv4i clock](https://www.cs.cmu.edu/~18742/papers/Jouppi2021.pdf#page=2).
+The search planned nine of fifteen points. The tests revisit all fifteen.
+Each band has 15–19 panels, each a 32 × 64 half-array of MACs. Seventeen
+give `3 × 17 × 32 × 64 × 2 × 1.05 GHz = 219.3408 TFLOP/s` per
+rank using the [TPUv4i clock](https://www.cs.cmu.edu/~18742/papers/Jouppi2021.pdf#page=2).
+The four main projections and the output head issue waves up to 40, 43,
+45, 43 and 51 panels wide. Removing three of the old 54 panels adds no
+waves, though the engine charges for the lower peak. One more ring lane
+helps cover that loss.
+
 TP4 wins with one group in flight. The engine places part of layer 0's
-KV in SRAM. Forcing **all** weights and KV into the stack gives the same
+KV in SRAM. Forcing all weights and KV into the stack gives the same
 time, leaving all usable SRAM for scratch. Neither plan reads host DRAM.
-Derating stack, compute and ring together by 5% gives 9.9772 ms and by
-6% gives 10.0700 ms with the hardware held fixed.
+Keeping the hardware fixed and derating stack, compute and ring together
+by 0.5% gives 9.95909 ms, by 1% gives **10.00307 ms**. The old card
+could absorb 5%.
 
 ## How much capacity changes the result?
 
@@ -116,110 +124,143 @@ and transfer 1.30× in density from [Micron's bits per wafer comparison](https:/
 as in [#437](https://github.com/inferphysics/lamport/pull/437).
 Bits per wafer also depend on yield and edges. A custom stacked bank
 could need more periphery. At this proxy, 2.5 MiB takes 33,804.09 µm².
-Fix width at 124 µm and round height up to 273 µm.
+Fix width at 121.25 µm and round height up to 279 µm.
 
-Each band has 86 × 12 banks. Put six rows each side of a strip of
-19 fields, each 93 × 45 sites. Count pairs by column, alternating
-sides, then take 14 from one side and 13 or 14 from the other on each
-port. This keeps a single opening at 28 banks or fewer. Use
-[Wang et al., section 2.2](https://www.mdpi.com/2079-9292/12/5/1077) for
-6 µm TSV pitch and 3 µm hybrid bond pitch. The bank span is 10,664 µm.
-The via strip spans 10,602 µm. Three bands take 10,638 µm vertically.
-Round the memory envelope up to 10,665 µm square on the bond grid.
+Each band has 86 × 12 banks. Place six rows on each side of a strip
+of 19 via fields. Count pairs by column, alternating sides, then take 14
+from one side and 13 or 14 from the other on each port. This keeps a
+single opening at 28 banks or fewer. At 121.25 × 279 µm per bank the
+bank span is 10,427.5 µm.
 
-The 4,185 sites in each field cover a budget of 4,096. Provide 1,024
-data and 128 control lines. Allocate two spares per four signals using
-the count in [Jiang et al. Fig. 1a](https://past.date-conference.com/proceedings-archive/2017/pyear/PAPERS/2012/DATE12/PDFFILES/07.7_2.PDF#page=2).
-Mapping signals in order onto surviving sites needs three choices
-per signal and handles any two local losses. Three in one group fail.
-Add 1,152 power and 1,152 return sites for 4,032 total. This is a site
-budget. It gives no yield credit, rail fault guarantee or IR-drop check.
+### What fits in a field?
 
-The logic bill in mm² is 74.0484 for compute, 2.2985 for SRAM, 20.08
-for two complete [Stratum controllers](https://arxiv.org/pdf/2604.08044#page=10),
-9.14 for the two shares of outside-core area from [#414](../../silicon/n7-five-plane.yaml)
-and 8.19 for thirteen [RX/TX pairs](https://doi.org/10.1109/JSSC.2023.3313524).
-Alternate ports between controllers, 29 and 28 of 32 used. Twelve pairs
-send to the next rank and receive from the previous at 151.2 GB/s
-payload. One pair gives the host 12 GB/s.
+Give every via **4 × 4 µm**. [Haneda et al., ECTC 2025](https://www.sony.com/en/SonyInfo/technology/publications/study-of-2-x-4-um-pitch-capsule-shaped-tsvs-and-2-um-pitch-tsvs-in-wowow-integration/)
+combine 2 × 4 µm capsule vias and 2 µm pitch circular vias. Allow the
+capsules for power and returns, the round ones for signals. Separately,
+[IRT Nanoelec, p. 28](https://irtnanoelec.fr/wp-content/uploads/2025/05/IRT_RP24-BD.pdf#page=28)
+reports a 4 µm hybrid bond option on a three-layer test vehicle. These
+are discrete geometries. Neither source verifies this fourth wafer or
+this DRAM process. [Wang et al., VLSI 2023, T18-2](https://archive.vlsisymposium.org/23web/files/program/VLSI2023_Advanceprogram0612.pdf#page=53)
+report 2,048 I/O at 541 Mb/s in multilayer SeDRAM. That motivates
+the per-pin rate but leaves concurrent use of all 57 ports open.
 
-Logic at **113.75690048 mm²** exceeds the memory envelope of 113.742225.
-The [cost model](../../docs/design/silicon-cost.md) prices continuous
-area, equivalent here to a 10,665.688 µm square. This leaves no priced
-logic slack. Only the 3,096 installed banks per plane count as storage.
-That gives 500 bonded
-sites per wafer. Snapping the full die to 10,668 µm loses one site.
-The modeled full-rate power is 105.69 W per stack. Thermal resistance,
-repair logic, control, vector units and routing need physical validation.
+* Each port needs 1,024 data and 128 control lines. Arrange 18 × 16
+  groups of 7 × 2 sites, leaving two spare columns in a 128 × 32
+  rectangle. Each group has four signals, two spares, four power and
+  four return sites. Assign the ith signal to the ith surviving signal
+  site. It needs three choices and survives any two local signal losses.
+  Three fail. Spare count via [Jiang et al., Fig. 1a](https://past.date-conference.com/proceedings-archive/2017/pyear/PAPERS/2012/DATE12/PDFFILES/07.7_2.PDF#page=2).
+* Leave one empty row or column on every edge. Nineteen fields of
+  130 × 34 sites span 9,880 µm. Height sets the square side at
+  `3 × (12 × 279 + 34 × 4) = 10,452 µm`. Only installed banks count
+  as storage. No yield credit for repairs, no rail fault or IR-drop
+  guarantee.
 
-| Change one condition | Card USD |
+The logic bill in mm² is 69.9346 for compute, 1.1492 for SRAM, 20.08
+for two full [Stratum controllers](https://arxiv.org/pdf/2604.08044#page=10),
+9.14 for the two shares of outside-core area via
+[#414](../../silicon/n7-five-plane.yaml) and 8.82 for fourteen
+[RX/TX pairs](https://doi.org/10.1109/JSSC.2023.3313524). Alternate ports
+between controllers, 29 and 28 of 32 used. Thirteen pairs send to the
+next rank and receive from the previous at 163.8 GB/s payload. One pair
+gives the host 12 GB/s. Memory at **109.244304 mm²** exceeds logic at
+109.123860. There are 521 sites, with 103.12 W per stack at full rate.
+
+| Change from this design | Card USD |
 | --- | ---: |
-| Selected design | 427.21 |
-| Snap the full outline to a pitch | 427.96 |
-| Uniform 28 pairs, area lower bound | 438.07 |
-| Add two 0.67 mm² vector units | 432.63 |
-| Also add 2 × (6.60 NoC + 3.67 control) mm² | 519.82 |
-| Transfer 1.25× density, keep bank width | 460.05 |
-| Use two vias for every signal and rail, 6,912 sites | 474.00 |
-| Charge DRAM wafer and defect yield on every plane | 535.66 |
+| Selected design | 409.32 |
+| Use old logic | 427.21 |
+| Use old memory plane | 427.19 |
+| 28 pairs everywhere, area lower bound | 420.14 |
+| No guard / two-site guard | 408.57 / 411.02 |
+| Add two 0.67 mm² vector units | 414.23 |
+| Also add 2 × (6.60 NoC + 3.67 control) mm² | 500.04 |
+| Transfer 1.25× density, same bank width | 443.78 |
+| Double every signal and rail, 6,912 sites | 418.44 |
+| Use 6 µm pitch | 429.81 |
+| Charge DRAM wafer and defect yield on every plane | 509.65 |
 
-The uniform bound allows perfect packing of 3,192 unrounded banks plus
-57 fields of 4,096 sites under these same proxies. It applies to this
-fixed port count and equal depth on all three planes. Other port counts,
-processes and different scale formats change the comparison.
+The uniform bound packs 3,192 unrounded banks and 57 guarded fields
+perfectly. The last two geometric stresses change the bank aspect
+ratio. Dual vias use 17 × 17 groups of 8 × 3 with one group idle,
+and 6 µm uses 13 × 23 groups of 7 × 2. Both retain the border.
+See `side_um()` for dimensions. These are area budgets, with very
+little allowance for changes to the logic.
 
-## Check the schedule outside the scorer
+## Where the time goes outside the scorer
 
-`timing.py` uses integer ticks of 1/21 ns. At 0.5 Gb/s per pin a port
-transfers a page in 64 ns. A 100 ns opening per 13 pages would still
-deliver 57.13 GB/s on full groups. The machine budgets 56 GB/s. The
-replay charges actual partial groups, every first opening, both norms
-and all scales, 96 serialized input pages, and a full last-page
-read and write per request and head. The 100 ns gap is a trial value
-from the stock path latency.
+`timing.py` counts ticks of 1/21 ns. At 0.5 Gb/s per pin a port moves
+a page in 64 ns. A 100 ns opening per 13 pages would give 57.13 GB/s
+on full groups. The engine budgets 56. The replay charges each opening
+even on partial groups, both norms, all scales, six cycles for a pipelined
+5 ns SRAM read per tile or window, and 200 ns per hop. The opening
+uses the stock path latency as a trial value.
 
-* Split each array into two 32 × 64 panels. Divide output columns as
-  evenly as possible among the minimum number of tiles. For each 64
-  steps of K, wait for one 4 KiB page per active panel. Reuse a FIFO
-  slot only after its 64 cycles of consumption. For a width `3d+r`
-  each band gets d or d+1 pages. Rotate within each band, then route
-  at most one surplus page to a missing lane in another band. Store
-  the weights in this offline order so each accumulator stays fixed.
-  Budget five shift stages and two for handoff, plus 31 + 63 cycles
-  of systolic fill and drain per tile.
-* Stream KV in alternating 512-page buffers. Wait for the last port
-  of each chunk, then allow at least its math time at 60% and a read
-  at 4 TB/s. Serving eight query heads per KV head needs independently
-  driven row groups or equivalent hardware. Keep the five main phases
-  serial. Launch a six-hop ring reduction on each completed O or down
-  tile while computing the next. Serialize collectives and charge 200 ns
-  per hop. Include the input reduction and three-hop BF16 logits gather.
-* Keep the engine's layer compute and collective time as a floor on
-  every layer, plus 5 µs per layer and 660 µs on the host. The floor
-  binds on all 80 layers in the first row below. Dense tiles may briefly
-  exceed 70% utilization. Imposing that cap on each tile changes the result.
+1. Read the input scales in one parallel pass. Serialize all 32 lookups
+   but fetch both pages of each row together. The tests check all 32,064
+   rows for distinct ports. Then reduce the hidden vector on the ring.
+2. Issue 64 × 64 FP8 weight pages to 32 × 64 panels, one per active
+   panel per 64 cycles. Divide the output columns evenly across the
+   minimum number of tiles. For width `3d+r` each band gets d or d+1
+   pages. Rotate within a band, then hand at most one surplus page to
+   another band. Store pages in this offline order so accumulators stay
+   fixed. Budget five shift stages, two handoff stages and 31 + 63
+   cycles for systolic fill and drain. A port reuses a FIFO slot only
+   after its 64 cycles of reads.
+3. Use alternating 256-page KV buffers. Each window covers 128 positions
+   for all requests of one KV head. Wait for its last page. Allow at
+   least the math time at 60%, both serial inner dimensions and one
+   read at 4 TB/s. Add 32 cycles for the switch from QK to PV and
+   101 cycles at the end of each head. The last window already includes
+   the last 32 pages. Direct these to reserved slots on arrival, keep
+   them through the update and charge a full write per head and request.
+4. Keep all five phases serial, with a complete six-hop ring reduction
+   after O and another after down. Allow at least the engine's compute
+   plus collective time on every layer. Add 5 µs per layer and 660 µs
+   of host time. Dense tiles may briefly run above 70%.
+5. Gather BF16 logits by stripe. Nine stripes have 50 groups of 64
+   local columns and the last has 51. Each stripe takes three hops. Across all stripes each rank sends
+   6,156,288 B. Even the largest stripe clears in
+   under 4.43 µs, before the next tile can finish its 8,192 cycles.
+   Charge the last gather after the output compute floor. Consume
+   results in flight. A full gathered tensor would exceed SRAM.
 
-| Four FIFO slots per port unless noted | ms/token |
+| Queue condition | ms/token |
 | --- | ---: |
-| 64 GB/s during bursts, 100 ns per opening | 9.67023 |
-| Three slots | 9.77317 |
-| Two slots | 10.30049 |
-| 150 ns per opening | 9.74639 |
-| Wait for whole projection before reduction | 10.01865 |
-| Cap each dense tile at 70% | 10.31589 |
-| Attention at 15% if only eight of 32 rows are useful | 10.43866 |
-| 56 GB/s plus 100 ns per opening | 9.93297 |
-| 40 GB/s and KV reads at 3 TB/s | 12.59798 |
+| Four slots per port, 64 GB/s bursts, 100 ns openings | 9.98730 |
+| Serialize all 96 input pages | 9.99768 |
+| Read the KV tails again | 10.01366 |
+| Gather only after all logits are ready, ignoring storage | 10.02106 |
+| Both tail reread and late gather | 10.04742 |
+| Three FIFO slots | 10.16483 |
+| 150 ns openings | 10.11596 |
+| Cap each dense tile at 70% | 11.10880 |
+| 56 GB/s plus openings | 10.22561 |
+| 64 cycles to switch from QK to PV | 10.08578 |
+| Spill scores and online state to shared SRAM | 10.32740 |
+| KV limited to 3,427 GB/s | 10.13196 |
 
-The [scratch check](../../tests/python/test_silicon_n7_cold_rows.py)
-budgets 7,164,864 B for projections or 6,592,512 B for attention within
-7,969,177 usable SRAM bytes. It reuses space between phases. Two BF16
-local logits buffers fit. A full gathered tensor does not, so consume
-it in flight. Target 8 TB/s from 128 banks at 64 B/cycle and 1.05 GHz
-(8.60 TB/s raw). Simultaneous ingress plus KV consumption can require
-7.648 TB/s. The last row reduces both rates to fit within a 6 TB/s transfer budget.
-These checks leave bank conflicts, local activation broadcast, FP8
-conversion, partial sums, softmax and reduction pipelines open.
+### What has to be local?
+
+The [scratch test](../../tests/python/test_silicon_n7_cold_rows.py)
+budgets 3,929,024 B for projections or 3,708,928 B for attention within
+3,984,588 usable bytes. After QKV release the normalized input but keep
+the residual. Reserve the tail slots and double buffer the KV. The
+projection budget covers the two MLP branches or four logits stripes.
+After activation, two 128 KiB reduction buffers fit beside the single
+remaining MLP branch. A ring receiver must add 78 BF16 values per cycle.
+
+Target 8 TB/s from 128 banks of 32 KiB each at 64 B/cycle and 1.05 GHz
+(8.60 TB/s raw). Ingress plus KV can need 7.648 TB/s. The KV route
+must be wider than the dense path of 51 × 64 B/cycle. Each request has
+eight query heads per KV head. Independently driven 8-row groups would
+let 16 panels cover 64 blocks of 8 × 64 outputs. Q, one window of scores
+and online accumulation fit in the footprint of one set of FP32 tile
+accumulators. They need local reuse. Sending scores and state back
+through shared SRAM every window breaks the budget. The spill row
+reserves full ingress and adds both reads and writes. Bank conflicts,
+operand routing, FP8 conversion, softmax, control area, timing closure
+and cooling still need validation.
 
 ## Controls and credit
 
@@ -231,12 +272,14 @@ this engine. No code from those branches is needed.
 
 | Pinned submission | USD | ms/token | Comparison |
 | --- | ---: | ---: | --- |
-| [#437](https://github.com/strongkeep-debug/lamport/tree/cf62abbb6d34fa050a3eb1a7d8fd6dd3f24ec916/experiments/split_rows) | 447.66 | 9.22222 | Split buses, different scales, directed ring |
+| [#437](https://github.com/strongkeep-debug/lamport/tree/1d0a364d4e51c800123d9ae62769e6c796a9cca7/experiments/split_rows) | 423.60 | 9.86008 | Split buses, different scales, directed ring |
 | [#440](https://github.com/xieshubin2020/lamport/tree/3264511fc822f227770e5700536ed70350cb3280/experiments/kv_stripes) | 498.35 | 9.44107 | KV striping and bounded queues |
-| [#442](https://github.com/Neutize/lamport/tree/be35d54c1607dfb2190ae3c482c1a48ab52f0739/experiments/paired_planes) | 438.13 | 9.83221 | Four stacks at the same peak, 60 ports each |
+| [#442](https://github.com/Neutize/lamport/tree/10fd3333a65f6462682f6e2ae9cf002b03b558c2/experiments/paired_planes) | 420.21 | 9.79560 | Folded stacks and a two-way ring |
 
-See also [#436](https://github.com/inferphysics/lamport/pull/436) for
-unequal ports. Here only the input table reaches the irregular suffix.
-The $10.93 difference from #442 includes geometry, port count, via and
-link assumptions. It is too small to withstand several of the stresses
-above. Nothing here establishes a global minimum or a hardware measurement.
+See [#436](https://github.com/inferphysics/lamport/pull/436) for unequal
+ports and #437 and #442 for tighter via layouts. Here only input rows
+reach the narrow suffix. The $10.89 gap to this revision of #442 depends
+on process and link assumptions. Holding the other card fixed, reducing
+our per-bond yield from 95% to 94.14% would erase it. This is a model
+comparison at pinned revisions, with no claim of a global minimum or
+measured hardware performance.

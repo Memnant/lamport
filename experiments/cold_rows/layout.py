@@ -40,7 +40,10 @@ COLD = TAIL + LAYERS * BATCH
 END = COLD + SCALES + VOC
 COMMON = PORTS * DEPTH * PLANES * ROWS
 LIMIT = PAIRS * PLANES * ROWS
-SIDE = 3 * ceil(86 * 124 / 3)  # um, round the bank span to a hybrid bond pitch
+SIDE = 10452  # um, including a border around every via field
+PANELS, LANES = 3 * 17, 13
+SRAM = 4 * 2**20
+LOGIC = 9.14 + SRAM * 0.274 / 1e6 + PANELS * 4.3008e12 * 318.84 / 1e15 + 20.08 + (LANES + 1) * 0.63
 
 
 def boundary(port: int) -> int:
@@ -116,12 +119,22 @@ def cost(area: float, *, dram: float = 5992, per_plane: bool = False) -> tuple[i
     return sites, 4 * (stack + 0.025253 * area)
 
 
-def side_um(gain: float = 1.30, vias: int = 4096) -> int:
-    """Same fixed bank width and corridor pitch. Round the height up."""
-    height = ceil(36e6 * 2.5 / 2048 / gain / 124)
-    half = height * 6  # six physical rows above/below each via field
-    band = 2 * half + 6 * ceil(vias / 93)
-    return max(SIDE, 3 * band)
+def side_um(gain: float = 1.30, *, pitch: int = 4, dual: bool = False, guard: int = 1) -> int:
+    """Square covering 3 bands. Repack the same banks for each stress."""
+    if dual:
+        # 17 x 17 cells of 8 x 3 sites. Leave one cell idle.
+        width, columns, rows = 122.70, 136, 51
+    elif pitch == 6:
+        # 13 x 23 cells of 7 x 2 sites.
+        width, columns, rows = 124.0, 91, 46
+    else:
+        # 18 x 16 cells of 7 x 2 sites plus two spare columns.
+        width, columns, rows = 121.25, 128, 32
+    minimum = 36e6 * 2.5 / 2048 / gain / width
+    height = ceil(20 * minimum) / 20 if dual else ceil(minimum)
+    x = max(86 * width, 19 * (columns + 2 * guard) * pitch)
+    y = 3 * (12 * height + (rows + 2 * guard) * pitch)
+    return 3 * pitch * ceil(max(x, y) / (3 * pitch))
 
 
 def main() -> None:
@@ -140,23 +153,26 @@ def main() -> None:
     if args.all:
         print("page round trips", scan())
     minimum = 36 * 2.5 / 2048 / 1.30
-    logic = 9.14 + 8 * 2**20 * 0.274 / 1e6 + 232.2432e12 * 318.84 / 1e15 + 20.08 + 13 * 0.63
-    uniform = 2 * PORTS * 28 * minimum + PORTS * 4096 * 0.006**2
+    uniform = 2 * PORTS * 28 * minimum + PORTS * 130 * 34 * 0.004**2
+    nominal = (SIDE / 1000) ** 2
+    previous = 113.75690048
     for name, area in (
-        ("base", max(logic, (SIDE / 1000) ** 2)),
-        ("outer snap to 6 um", (6 * ceil(SIDE / 6) / 1000) ** 2),
+        ("base", max(LOGIC, nominal)),
+        ("old logic, new plane", max(previous, nominal)),
+        ("new logic, old plane", max(LOGIC, 10.665**2)),
         ("28 pairs, area bound", uniform),
-        ("add two vector units", logic + 2 * 0.67),
-        ("add vector, NoC, control", logic + 2 * (0.67 + 6.60 + 3.67)),
+        ("no guard", max(LOGIC, (side_um(guard=0) / 1000) ** 2)),
+        ("two-site guard", max(LOGIC, (side_um(guard=2) / 1000) ** 2)),
+        ("add two vector units", max(nominal, LOGIC + 2 * 0.67)),
+        ("add vector, NoC, control", max(nominal, LOGIC + 2 * (0.67 + 6.60 + 3.67))),
         ("1.25x density", (side_um(1.25) / 1000) ** 2),
         ("1.00x density", (side_um(1.0) / 1000) ** 2),
-        ("dual vias", (side_um(vias=6912) / 1000) ** 2),
+        ("dual vias", (side_um(dual=True) / 1000) ** 2),
+        ("6 um pitch", (side_um(pitch=6) / 1000) ** 2),
     ):
         sites, usd = cost(area)
         print(f"{name:24s} {area:.6f} mm2 {sites} sites USD {usd:.2f}")
-    print(
-        f"independent DRAM yields USD {cost(max(logic, (SIDE / 1000) ** 2), per_plane=True)[1]:.2f}"
-    )
+    print(f"independent DRAM yields USD {cost(max(LOGIC, nominal), per_plane=True)[1]:.2f}")
 
 
 if __name__ == "__main__":
